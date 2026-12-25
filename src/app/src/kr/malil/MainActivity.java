@@ -22,9 +22,9 @@ public class MainActivity extends Activity {
     boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     setTheme(dark ? android.R.style.Theme_DeviceDefault_NoActionBar : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
     super.onCreate(b);
-    getWindow().setStatusBarColor(dark ? 0xFF7C2C13 : 0xFFFF6F43); getWindow().setNavigationBarColor(dark ? 0xFF17110F : 0xFFFFFFFF);
+    getWindow().setStatusBarColor(dark ? 0xFF141110 : 0xFFFFFFFF); getWindow().setNavigationBarColor(dark ? 0xFF141110 : 0xFFFFFFFF);
     if (!dark) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10);
-    web = new WebView(this); web.setBackgroundColor(dark ? 0xFF17110F : 0xFFFFFFFF);
+    web = new WebView(this); web.setBackgroundColor(dark ? 0xFF141110 : 0xFFFFFFFF);
     web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.getSettings().setTextZoom(100);
     web.setWebViewClient(new WebViewClient()); web.addJavascriptInterface(new Phone(), "Phone"); setContentView(web); web.loadUrl("file:///android_asset/index.html");
   }
@@ -57,11 +57,15 @@ public class MainActivity extends Activity {
     } catch (Exception e) { android.util.Log.e("malil", "pin", e); }
   }
   Intent showAlarms() { return new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); }
-  /** 시계 앱에 남아 있던 옛 화면을 새 알람 목록으로 바꿔 두고, 이 앱을 그대로 앞에 둔다. */
+  Intent day(long t) { return new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/" + t)).setPackage("com.samsung.android.calendar").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); }
+  boolean clockNew; long dayNew;
+  /** 시계 앱은 새 알람 목록으로, 캘린더 앱은 방금 넣은 날짜로 미리 열어 두고 이 앱을 그대로 앞에 둔다. */
   final Runnable fresh = new Runnable() { @Override public void run() {
     if (!front) return;
-    try { startActivities(new Intent[]{showAlarms(), new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)}); } catch (Exception e) { android.util.Log.e("malil", "fresh", e); }
+    ArrayList<Intent> l = new ArrayList<Intent>(); if (clockNew) l.add(showAlarms()); if (dayNew > 0) l.add(day(dayNew)); clockNew = false; dayNew = 0;
+    for (Intent i : l) try { quiet = System.currentTimeMillis() + 5000; startActivities(new Intent[]{i, new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)}); } catch (Exception e) { android.util.Log.e("malil", "fresh", e); }
   } };
+  void later() { ui.removeCallbacks(fresh); ui.postDelayed(fresh, 1200); }
   void hush(boolean cancel) { if (ear != null) { if (cancel) { ear.cancel(); say("fail", "none"); } else ear.stopListening(); } }
   Intent speech() { return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR").putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L).putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName()); }
   void popup() { try { quiet = System.currentTimeMillis() + 60000; startActivityForResult(speech(), 9); } catch (Exception e) { say("fail", "off"); } }
@@ -103,11 +107,13 @@ public class MainActivity extends Activity {
       try {
         ArrayList<Integer> d = new ArrayList<Integer>(); JSONArray a = new JSONArray(days); for (int i = 0; i < a.length(); i++) d.add(a.getInt(i) + 1);
         Intent i = new Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, h).putExtra(AlarmClock.EXTRA_MINUTES, m).putExtra(AlarmClock.EXTRA_MESSAGE, title).putExtra(AlarmClock.EXTRA_VIBRATE, true).putExtra(AlarmClock.EXTRA_SKIP_UI, true); if (!d.isEmpty()) i.putExtra(AlarmClock.EXTRA_DAYS, d);
-        quiet = System.currentTimeMillis() + 15000; startActivity(i); ui.removeCallbacks(fresh); ui.postDelayed(fresh, 1200); return true;
+        quiet = System.currentTimeMillis() + 15000; startActivity(i); clockNew = true; later(); return true;
       } catch (Exception e) { return false; }
     }
+    @JavascriptInterface public void prime(final double t) { ui.post(new Runnable() { @Override public void run() { dayNew = (long) t; later(); } }); }
     @JavascriptInterface public void openEvent(String id, double s, double e) {
-      Intent i = new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, Long.parseLong(id))).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, (long) s).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, (long) e);
+      ui.removeCallbacks(fresh);
+      Intent i = new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, Long.parseLong(id))).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, (long) s).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, (long) e).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
       quiet = System.currentTimeMillis() + 60000;
       try { startActivity(new Intent(i).setPackage("com.samsung.android.calendar")); } catch (Exception x) { try { startActivity(i); } catch (Exception y) { } }
     }

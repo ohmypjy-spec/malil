@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>말일정</title>
+<meta name="description" content="말로 하면 일정과 알람이 캘린더에 들어가는 휴대폰용 도구입니다. 한국어로 대충 말하거나 적으면 날짜와 시간을 알아듣고 등록하고, 옮기고, 지우고, 하루 일정을 보여줍니다. 음성 비서, 음성 캘린더, 일정 관리 앱과 비슷합니다.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#ff6f43"><script>window.MALIL_PUBLIC=1</script><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17110f);--ink:light-dark(#1d120d,#f8ece6);--dim:light-dark(#6b5a52,#b7a49b);--fld:light-dark(#ff6f43,#7c2c13);--on:light-dark(#1d0d06,#ffeee6);--soft:light-dark(#fff0ea,#2b1c16);--line:light-dark(#eadcd5,#3b2a23);--al:light-dark(#1f45d6,#9db2ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",SamsungOne,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--al);outline-offset:2px}
+.in{width:100%;max-width:640px;margin:0 auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--fld);color:var(--on);padding-block:14px 12px}
+.top{display:flex;align-items:flex-start;gap:8px}h1{font-size:30px;white-space:nowrap;line-height:1.1;margin:0;font-weight:700;flex:1}
+.top button,.wk button{background:none;color:inherit;border-radius:12px;padding:6px}.top button{padding:6px 10px;font-weight:500}
+#nx{margin:6px 0 10px}.wk{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr)) 28px;align-items:center;gap:2px}
+.wk .d{display:grid;justify-items:center;line-height:1.25;font-size:14px;min-height:58px;padding:5px 0}.wk b{font-size:18px}.wk .d i{width:6px;height:6px;border-radius:50%;background:transparent}.wk .d.has i{background:currentColor}
+.wk .d.on{background:var(--on);color:var(--fld)}.wk .d.now b{text-decoration:underline;text-underline-offset:3px}
+</style>
+<header><div class="in"><div class="top"><h1 id="day"></h1><button id="bt">오늘</button><button id="bs">설정</button></div><p id="nx"></p><div class="wk" id="wk"></div></div></header>
+<style>
+main{flex:1;overflow-y:auto;padding-block:8px 16px}ul{list-style:none;margin:0;padding:0}
+.e{border-bottom:1px solid var(--line)}.e>button{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;width:100%;text-align:start;background:none;border-radius:0;padding:12px 0}
+.e time{font-weight:700;font-size:17px}.e small,.dim{color:var(--dim);font-size:14px}.e strong{font-weight:500;font-size:17px;display:block;overflow-wrap:anywhere}.al{color:var(--al);font-size:14px;font-weight:500}.past{opacity:.55}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px}.no{padding:28px 0 8px}.no p{margin:0 0 10px}.ex{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.ex button{text-align:start}
+#set{display:none}.sets main{display:none}.sets #set{display:block;flex:1;overflow-y:auto;padding-block:16px}.sets .dock{display:none}
+#set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;max-width:56%}#set input{width:24px;height:24px;accent-color:var(--al)}#set h2{font-size:22px;margin:0 0 6px}#set button{margin:16px 8px 0 0}
+</style>
+<main><div class="in"><ul id="ls"></ul><div id="no" class="no"></div></div></main>
+<section id="set"><div class="in"><h2>설정</h2>
+<label><span id="ll">일정을 넣으면 알람도 같이</span><select id="lead"><option value="-1">알람 없음</option><option value="0">정각에</option><option value="10">10분 전</option><option value="30">30분 전</option><option value="60">1시간 전</option></select></label>
+<label class="app">일정을 넣을 캘린더<select id="cal"></select></label>
+<label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label>
+<p class="dim" id="note"></p><button id="ok">닫기</button><button class="app" id="clk">시계 앱 열기</button><button class="app" id="pm">권한 확인</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
+<style>
+.dock{border-top:1px solid var(--line);background:var(--bg);padding-block:10px calc(12px + env(safe-area-inset-bottom,0px))}
+#cs{max-height:46vh;overflow-y:auto}.c{background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:10px}.c dl{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 10px;margin:6px 0 0}.c dt{color:var(--dim)}.c dd{margin:0;overflow-wrap:anywhere}.c p{margin:0}.nm{width:100%;min-height:48px;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:17px}.c .w{font-size:19px;font-weight:700;line-height:1.3}.c .r{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.c button{background:var(--bg);border:1px solid var(--line)}.c button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+form{display:flex;gap:10px;align-items:center;margin:0}#say{flex:1;min-height:52px;border:1px solid var(--line);border-radius:26px;background:var(--bg);padding:10px 18px;font-size:17px}
+#mic{width:64px;height:64px;border-radius:50%;background:var(--fld);color:var(--on);display:grid;place-items:center;padding:0;flex:none}#mic svg{width:30px;height:30px}#mic.on{background:var(--al);color:var(--bg);animation:p 1.2s infinite}@keyframes p{50%{transform:scale(1.08)}}
+#hint{margin:0 0 8px;color:var(--dim);font-size:14px}#hint:empty{display:none}
+</style>
+<div class="dock"><div class="in"><div id="cs" aria-live="polite"></div><p id="hint"></p><form id="f"><input id="say" autocomplete="off" enterkeyhint="done" aria-label="일정 말하기" placeholder="내일 두 시에 미팅 있어"><button type="button" id="mic" aria-label="말하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></form></div></div>
+<script>// 말 해석기: 한국어로 대충 말한 문장을 일정·알람 명령으로 바꾼다. 인터넷이나 AI를 쓰지 않는다.
+const Malil = (() => {
+  const MIN = 60000, DAY = 86400000, WD = '일월화수목금토';
+  const NAT = { 열한: 11, 열두: 12, 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10 };
+  const day0 = d => { d = new Date(d); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const addD = (d, n) => { d = new Date(d); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
+  const mon = d => addD(d, -((d.getDay() + 6) % 7));
+  const sino = s => { let t = 0, u = 0; for (const c of s) { const n = '일이삼사오육칠팔구'.indexOf(c) + 1; if (c === '십') { t += (u || 1) * 10; u = 0; } else u = n; } return t + u; };
+
+  function normal(s) {
+    return (' ' + s + ' ')
+      .replace(/(열한|열두|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(시간|시|달|주)(?=[\s\d반에쯤경정부까로뒤후동전짜간이]|$)/g, (_, a, b) => NAT[a] + b)
+      .replace(/([일이삼사오육칠팔구십]*십[일이삼사오육칠팔구]?|오)\s*분(?=[\s에뒤후전동까부쯤짜]|$)/g, (_, a) => sino(a) + '분')
+      .replace(/(십일|십이|십|[일이삼사오육칠팔구]|유|시)\s*월\s*(?=[일이삼사오육칠팔구십\d])/g, (_, a) => ({ 유: 6, 시: 10 }[a] || sino(a)) + '월 ')
+      .replace(/(\d월\s*)([일이삼사오육칠팔구십]+)일/g, (_, a, b) => a + sino(b) + '일')
+      .replace(/([이삼]?십[일이삼사오육칠팔구]?)일(?=[\s에부까날])/g, (_, a) => sino(a) + '일')
+      .replace(/하루\s*(?=뒤|후|전)/g, '1일 ').replace(/이틀\s*(?=뒤|후|전|동안)/g, '2일 ').replace(/사흘\s*(?=뒤|후|전|동안)/g, '3일 ')
+      .replace(/일주일\s*(?=뒤|후)/g, '1주 ').replace(/보름\s*(?=뒤|후)/g, '15일 ')
+      .replace(/\s+/g, ' ');
+  }
+
+  // 시간 표현을 찾아 특수 글자 하나로 가려 두고, 무엇이었는지 items에 적는다
+  function lex(src) {
+    const items = []; let s = src;
+    const mark = (re, f) => { s = s.replace(re, (...m) => { const v = f(m); if (!v) return m[0]; items.push(v); return ' ' + String.fromCharCode(0xE000 + items.length - 1) + ' '; }); };
+    const P = '(?:쯤|경|정도)?\\s?(까지|부터|에서|으로|로|에는|에|~|-)?';
+    mark(/(\d+)\s*(분|시간|일)\s*(반)?\s*전(?:에|부터)?/g, m => ({ k: 'lead', v: m[1] * { 분: 1, 시간: 60, 일: 1440 }[m[2]] + (m[3] ? 30 : 0) }));
+    mark(/(\d+)\s*(일|주일|주|개월|달)\s*(?:뒤|후|있다가)(?:에)?/g, m => ({ k: 'date', off: m[2] === '일' ? +m[1] : m[2][0] === '주' ? m[1] * 7 : 0, mo: /달|개월/.test(m[2]) ? +m[1] : 0 }));
+    mark(/(?:(\d+)\s*시간\s*(반)?\s*)?(?:(\d+)\s*분\s*)?(?:뒤|후|있다가|이따가?)(?:에)?(?=\s)/g, m => m[1] || m[3] ? { k: 'rel', v: (m[1] | 0) * 60 + (m[2] ? 30 : 0) + (m[3] | 0) } : 0);
+    mark(/(\d+)\s*시간\s*(반)?\s*(?:(\d+)\s*분)?\s*(?:동안|짜리|간)/g, m => ({ k: 'dur', v: m[1] * 60 + (m[2] ? 30 : 0) + (m[3] | 0) }));
+    mark(/(\d+)\s*분\s*(?:동안|짜리|간)/g, m => ({ k: 'dur', v: +m[1] }));
+    mark(/매일|날마다/g, () => ({ k: 'rec', days: [0, 1, 2, 3, 4, 5, 6], f: 'DAILY' }));
+    mark(/평일(?:마다|에)?|주중(?:마다|에)?/g, () => ({ k: 'rec', days: [1, 2, 3, 4, 5], f: 'WEEKLY' }));
+    mark(/주말마다|매주\s*주말(?:에)?/g, () => ({ k: 'rec', days: [6, 0], f: 'WEEKLY' }));
+    mark(/매주\s*((?:[월화수목금토일](?:요일)?(?:이랑|하고|랑|,|\s)*)+)(?:마다|에)?(?=\s)/g, m => { const d = [...m[1].replace(/요일|이랑|하고|랑/g, '')].map(c => WD.indexOf(c)).filter(n => n >= 0); return d.length ? { k: 'rec', days: d, f: 'WEEKLY' } : 0; });
+    mark(/([월화수목금토일])요일마다/g, m => ({ k: 'rec', days: [WD.indexOf(m[1])], f: 'WEEKLY' }));
+    mark(/(?:매달|매월)\s*(\d{1,2})일(?:에|마다)?/g, m => ({ k: 'rec', md: +m[1], f: 'MONTHLY' }));
+    mark(/(?:(\d{4})년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:날)?\s?(까지|부터|으로|로|에)?/g, m => m[2] <= 12 && m[3] <= 31 ? { k: 'date', y: +m[1] || 0, m: +m[2], d: +m[3], p: m[4] } : 0);
+    mark(/(?<!\d)(\d{1,2})\/(\d{1,2})(?!\d)\s?(까지|부터|으로|로|에)?/g, m => m[1] <= 12 && m[2] <= 31 ? { k: 'date', y: 0, m: +m[1], d: +m[2], p: m[3] } : 0);
+    mark(/(다음\s*달|담\s*달|이번\s*달)\s*(?:(\d{1,2})\s*일|말일|말)\s?(까지|부터|으로|로|에)?/g, m => ({ k: 'date', nm: /이번/.test(m[1]) ? 0 : 1, d: +m[2] || 0, p: m[3] }));
+    mark(/(다다음\s*주|다음\s*주|담\s*주|차주|이번\s*주|금주)\s*(?:의\s*)?([월화수목금토일])(?:요일)?(?:날)?\s?(까지|부터|으로|로|에)?(?=\s)/g, m => ({ k: 'date', w: /다다음/.test(m[1]) ? 2 : /이번|금주/.test(m[1]) ? 0 : 1, wd: WD.indexOf(m[2]), p: m[3] }));
+    mark(/(?:오는\s*)?([월화수목금토일])요일(?:날)?\s?(까지|부터|으로|로|에)?(?=\s)/g, m => ({ k: 'date', wd: WD.indexOf(m[1]), p: m[2] }));
+    mark(/(다다음\s*주|다음\s*주|담\s*주|차주|이번\s*주|금주)\s?(으로|로|에)?(?=\s)/g, m => ({ k: 'week', w: /다다음/.test(m[1]) ? 2 : /이번|금주/.test(m[1]) ? 0 : 1, p: m[2] }));
+    mark(/(내일\s*모레|모레|글피|내일|낼|오늘|주말)\s?(까지|부터|으로|로|에)?(?=\s)/g, m => m[1] === '주말' ? { k: 'date', wd: 6, p: m[2] } : ({ k: 'date', off: /모레/.test(m[1]) ? 2 : m[1] === '글피' ? 3 : m[1] === '오늘' ? 0 : 1, p: m[2] }));
+    mark(/(?<!\d)(\d{1,2})일(?:날)?\s?(까지|부터|으로|로|에)?(?=\s)/g, m => m[1] >= 1 && m[1] <= 31 ? { k: 'date', dom: +m[1], p: m[2] } : 0);
+    mark(new RegExp('(?:(새벽|아침|오전|낮|점심|오후|저녁|밤)\\s*(?:에\\s*)?)?(?<!\\d)(\\d{1,2})\\s*(?:시(?!간)\\s*(?:(\\d{1,2})\\s*분|(반))?|:(\\d{2}))\\s?' + P, 'g'), m => +m[2] <= 24 ? { k: 'time', ap: m[1], h: +m[2], mi: m[4] ? 30 : +(m[3] || m[5] || 0), p: m[6] } : 0);
+    mark(/(정오|자정)\s?(까지|부터|으로|로|에)?/g, m => ({ k: 'time', ap: 'x', h: m[1] === '정오' ? 12 : 24, mi: 0, p: m[2] }));
+    const at = c => c.charCodeAt(0) - 0xE000;
+    return { items, s, at };
+  }
+
+  function dateOf(it, now, time) {
+    const t0 = day0(now);
+    if (it.mo) return new Date(t0.getFullYear(), t0.getMonth() + it.mo, t0.getDate());
+    if (it.off != null) return addD(t0, it.off);
+    if (it.dom) { let d = new Date(t0.getFullYear(), t0.getMonth(), it.dom); if (d < t0) d = new Date(t0.getFullYear(), t0.getMonth() + 1, it.dom); return d; }
+    if (it.nm != null) return it.d ? new Date(t0.getFullYear(), t0.getMonth() + it.nm, it.d) : new Date(t0.getFullYear(), t0.getMonth() + it.nm + 1, 0);
+    if (it.m) { let d = new Date(it.y || t0.getFullYear(), it.m - 1, it.d); if (!it.y && d < t0) d = new Date(t0.getFullYear() + 1, it.m - 1, it.d); return d; }
+    if (it.w != null) return addD(mon(t0), it.w * 7 + (it.wd + 6) % 7);
+    let n = (it.wd - t0.getDay() + 7) % 7;
+    if (!n && time && now.getHours() * 60 + now.getMinutes() >= time) n = 7;
+    return addD(t0, n);
+  }
+  // 오전·오후를 말하지 않았으면 상황에 맞게 짐작하고 guess로 표시한다
+  function hm(t, kind, word) {
+    let h = t.h, next = 0, guess = false;
+    const ap = t.ap;
+    if (ap === 'x' || h > 12) { }
+    else if (ap === '새벽' || ap === '아침' || ap === '오전') { if (h === 12) h = 0; }
+    else if (ap === '밤') { if (h === 12) { h = 0; next = 1; } else if (h <= 4) next = 1; else h += 12; }
+    else if (ap === '낮' || ap === '점심') { if (h < 7) h += 12; }
+    else if (ap) { if (h < 12) h += 12; }
+    else if (h !== 12) {
+      guess = true;
+      if (kind === 'alarm') { if (h < 5 && !/깨워|기상/.test(word)) h += 12; }
+      else if (h < 7 || (h < 11 && /저녁|회식|술|야식|영화/.test(word)) || (h === 7 && !/아침|조식|출근|비행|공항/.test(word))) h += 12;
+    }
+    if (h === 24) { h = 0; next = 1; }
+    return { min: h * 60 + t.mi, next, guess };
+  }
+
+  function build(items, kind, word, now, base, prev) {
+    const g = k => items.filter(i => i.k === k), o = {};
+    const dates = g('date'), times = g('time'), rec = g('rec')[0], rel = g('rel')[0], week = g('week')[0];
+    if (g('lead')[0]) o.lead = g('lead')[0].v;
+    if (rel) { o.start = new Date(Math.ceil((+now + rel.v * MIN) / MIN) * MIN); o.timed = true; o.dated = true; return o; }
+    let t = times[0] && hm(times[0], kind, word);
+    if (!t) {
+      const m = word.match(/(새벽|아침|오전|점심|오후|저녁|밤)/);
+      const wantsTime = kind === 'alarm' || (m && new RegExp(m[1] + '(에|\\s|$)').test(word));
+      if (m && wantsTime && !/전화|통화/.test(m[1])) t = { min: { 새벽: 5, 아침: kind === 'alarm' ? 7 : 9, 오전: 10, 점심: 12, 오후: 14, 저녁: 19, 밤: 21 }[m[1]] * 60, next: 0, guess: true, vague: m[1] };
+    }
+    let d = dates[0] ? dateOf(dates[0], now, t && t.min) : week ? (week.w ? addD(mon(day0(now)), week.w * 7) : day0(now)) : base || null;
+    o.dated = !!(dates[0] || week); o.timed = !!t; o.week = week && !dates[0] ? week.w : null;
+    if (rec) {
+      o.rec = rec; o.dated = true;
+      if (!dates[0]) for (let i = 0; i < 40; i++) { d = addD(day0(now), i); if ((rec.md ? d.getDate() === rec.md : rec.days.includes(d.getDay())) && (!t || +d + t.min * MIN > +now)) break; }
+    }
+    if (t) {
+      o.guess = t.guess;
+      if (!d) {
+        d = day0(now);
+        let at = +d + (t.min + t.next * 1440) * MIN;
+        if (at <= +now) {
+          const pm = t.min + 720;
+          if (t.guess && !t.vague && pm < (kind === 'alarm' ? 1440 : 1260) && +d + pm * MIN > +now && !/깨워|기상/.test(word)) t.min = pm; else d = addD(d, 1);
+        } else if (kind === 'alarm' && t.guess && t.min >= 720 && +d + (t.min - 720) * MIN > +now) t.min -= 720;
+      }
+      if (prev && t.guess && !dates[0] && t.min < 720 && +d + t.min * MIN <= +prev && +d + (t.min + 720) * MIN > +prev) t.min += 720;
+      o.start = new Date(d.getFullYear(), d.getMonth(), d.getDate() + t.next, 0, t.min);
+      const e = times.length > 1 && (/부터|에서|~|-/.test(times[0].p || '') || times[1].p === '까지') && times[1];
+      if (e) { let em = hm(e, kind, word).min; if (!e.ap) while (em <= t.min && em < 1440) em += 720; if (em <= t.min) em += 720; o.end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, em); }
+      else if (dates[1] && dates[1].p === '까지') { const d2 = dateOf(dates[1], now); if (d2 > d) o.end = new Date(+d2 + t.min * MIN + 60 * MIN); }
+      if (!o.end || o.end <= o.start) o.end = new Date(+o.start + (g('dur')[0]?.v || 60) * MIN);
+    } else if (d) {
+      o.allDay = true; o.start = d; let l = d;
+      if (dates[1]) { const d2 = dateOf(dates[1], d > now ? d : now); if (d2 > d) l = d2; }
+      o.end = addD(l, 1);
+    }
+    return o;
+  }
+
+  const CMD = [
+    /(?:삼성\s*)?(?:캘린더|달력|일정표|스케줄표)(?:에다가?|에도|에|이랑|랑)?(?=\s)/g, /(?:등록|추가|저장|기록|입력|설정|세팅)\s*(?:좀\s*)?(?:해\s*(?:줘|놔|둬|주세요|줄래)?요?|하고|시켜\s*줘)?(?=\s)/g,
+    /(?:넣고|잡고|넣어|잡아|맞춰|맞쳐|걸어|적어|만들어|울려|켜|깨워|알려|말해|보여|읽어|확인해|챙겨)\s*(?:놔\s*)?(?:줘|놔|둬|주세요|줄래|주라)?요?(?=\s)/g,
+    /알람(?:도|이랑|을|으로|로|이|은|하고)?(?=\s)/g, /(?:일정|스케줄)(?:으로|로|을|를|도|이|에|은|이랑)?(?=\s)/g];
+  const VERB = /(?:가|오|나|보|사|내|하|자|타|만나|보내|챙기|마시|들르|주|쓰|끄|켜|서|치|떠나|일어나|기다리|부르|배우|빌리|맡기|올리|내리|바꾸|고치|돌리|시키)$/;
+  const gi = v => /[가-힣]{2,}하$/.test(v) ? v.slice(0, -1) : v + '기';
+  // 받침 k(8=ㄹ)를 떼고, 그 받침이 없으면 빈 값
+  const cut = (v, k) => { const n = v.charCodeAt(v.length - 1) - 0xAC00; return n >= 0 && n % 28 === k ? v.slice(0, -1) + String.fromCharCode(0xAC00 + n - k) : ''; };
+  function stem(v) {
+    if (/[아어]$/.test(v) && v.length > 1) return v.slice(0, -1).replace(/들$/, '듣').replace(/도$/, '돕');
+    const l = v.slice(-1), h = v.slice(0, -1); if (l === '해') return h + '하'; if (l === '켜' || l === '서') return v; if (l === '러') return h + '르';
+    const n = l.charCodeAt(0) - 0xAC00, j = Math.floor(n % 588 / 28), to = { 6: 20, 9: 8, 14: 13, 4: 18, 10: 11 }[j];
+    return n % 28 === 0 && to != null ? h + String.fromCharCode(0xAC00 + n + (to - j) * 28) : v;
+  }
+  // 말한 문장을 캘린더 칸(제목·장소·메모)으로 나눈다
+  function titleOf(s) {
+    let loc = '', memo = '';
+    s = s.replace(/\s(?:장소는|장소|위치는)\s+(\S+?)(?:이야|이고|야|고|입니다|로\s*해\S*)?(?=\s)/, (_, a) => { loc = a; return ' '; }).replace(/\s(?:메모는|메모로|메모|준비물은|준비물)\s+(.+)$/, (m, a) => { memo = (/준비물/.test(m) ? '준비물: ' : '') + a.replace(/[\uE000-\uE0FF]/g, ' '); return ' '; });
+    const k = s.match(/^(.*?\S)\s*(?:있는데|있고|있어서|있으니까|있거든|인데|이라서|이고)\s+(.+)$/);
+    if (k && !memo) { const a = one1(k[1] + ' '), b = one1(' ' + k[2] + ' '); if (a.title && b.title.length > 1) { s = k[1] + ' '; memo = b.title; } }
+    const o = one1(s); loc = loc || o.loc; let title = o.title;
+    if (loc && !/(?:기|출발|퇴근|도착)$/.test(title)) title = title.replace(new RegExp('(^|\\s)' + loc.replace(/[^가-힣\w]/g, '.') + '에서(\\s|$)'), ' ').trim() || title;
+    return { title, loc, memo: memo.replace(/\s+/g, ' ').trim().replace(/(?:이야|야|해\s*줘|이고)$/, '').trim() };
+  }
+  function one1(s) {
+    let loc = '';
+    s = s.replace(/[\uE000-\uE0FF]/g, ' ').replace(/[.!?~]+(?=\s)/g, ' ') + ' ';
+    for (const r of CMD) s = s.replace(r, ' ');
+    s = s.replace(/\s(\S{1,12})에서(?=\s)/, (m, a) => { loc = a; return m; });
+    s = s.replace(/([가-힣]+)야\s*(?:만\s*)?(?:돼|되|하|함|한|할|됨|해|될)[가-힣]*/g, (_, v) => gi(stem(v)))
+      .replace(/([가-힣]+)\s*(?:거|건|것)(?:니까|라서|라|든|야|예요|에요|임|다|고)?(?=\s)/g, (m, v) => { const k = cut(v, 8); return k ? gi(k) : m; })
+      .replace(/([가-힣]+?)(으)?(?:니까|라고)(?=\s)/g, (m, v, u) => /^(?:있|없)$/.test(v) ? v + '어' : u || VERB.test(v) ? gi(v) : v.replace(/(?<=\S)이$/, ''))
+      .replace(/\s(?:그때|그\s?시간|그\s?시각|그날|이때)(?:로|에|쯤|까지|맞춰서?)?(?=\s)/g, ' ').replace(/\s(?:그거|그걸|이거|이걸|그렇게|이렇게|그걸로)(?=\s)/g, ' ');
+    s = s.replace(/\s+/g, ' ').trim();
+    for (let p; p !== s;) {
+      p = s;
+      s = s.replace(/^(?:음+|어+|아+|그|저기|자|그러니까|그니까|그리고|그담에|나|내가|저|제가|좀|혹시|야|클로드)\s+/, '')
+        .replace(/\s*(?:이|(?<!휴|여|평|시|상|참|외|등|단|정|작)가)?\s*(?:있어요?|있음|있다|있는데|있거든|있고|있습니다|있으니까|잡혔어|잡혔는데|잡힘|생겼어|할\s*거야|할게|할거야|간다|갈거야|갈\s*거야)$/, '')
+        .replace(/(\S)으?라고$/, '$1기').replace(/기로\s*(?:했어|함|했음|했는데|했다)요?$/, '기').replace(/(?:이야|이에요|입니다|인데|이고|이거든|(?<=\S\S)(?<!분|심)야|예요)$/, '').replace(/\s(?:좀|꼭|다시|한번|도|에|은|는|을|를|거|해줘|해|줘|줘요|주세요)$/, '')
+        .replace(/(?<=[가-힣]{2})(?:을|를)$/, '').trim();
+    }
+    return { title: s, loc };
+  }
+
+  function one(src, now, base, prev) {
+    const L = lex(normal(src)), { items } = L, plain = L.s.replace(/[\uE000-\uE0FF]/g, ' ').replace(/\s+/g, ' ');
+    const T = titleOf(L.s);
+    const ask = /뭐\s*(?:있|야|지|였|하|해)|무슨\s*(?:일정|약속)|어떤\s*(?:일정|약속)|(?:일정|스케줄|약속)\S*\s*(?:좀\s*)?(?:알려|보여|읽어|말해|확인|있어\s*\?|있나|있니|뭐)|언제/.test(plain);
+    const mv = plain.match(/(옮겨|옮기|미뤄|미루|미룰|당겨|당기|늦춰|바꿔|변경|연기)/);
+    if (/취소|삭제|지워|지우|없애|빼\s*줘/.test(plain) && !/취소표|삭제\s*작업/.test(plain)) {
+      const o = build(items, 'event', plain, now), q = T.title.replace(/(?:을|를|은|는)?\s*(?:전부|모두|싹|다)?\s*(?:취소|삭제|지워|지우|없애|빼)\S*(?:\s*\S*)?$/, '').replace(/(?:을|를|전부|모두)$/, '').trim();
+      return { type: 'delete', q: /^(?:전부|모두|다|거|것)?$/.test(q) ? '' : q, ...when(o, now) };
+    }
+    if (mv) {
+      const back = /당/.test(mv[1]), sh = plain.match(/(?:(\d+)\s*시간\s*(반)?)?\s*(?:(\d+)\s*분)?\s*(?:만\s*)?(?:더\s*)?(?:뒤로\s*|앞으로\s*)?(?:옮겨|옮기|미뤄|미루|당겨|당기|늦춰|앞당)/);
+      const chars = [...L.s], last = Math.max(-1, ...chars.map((c, i) => /[가-힣A-Za-z]/.test(c) && i < L.s.indexOf(mv[1]) && !/^(?:로|으로|만|좀|더|뒤로|앞|앞으로)$/.test(L.s.slice(0, i + 1).split(' ').pop() + L.s.slice(i + 1).split(' ')[0]) ? i : -1));
+      const a = [], b = []; chars.forEach((c, i) => { const n = L.at(c); if (n >= 0 && items[n]) (i < last ? a : b).push(items[n]); });
+      const q = T.title.replace(/(\S*?)(?:을|를|은|는|만)?\s*(?:\d+\s*시간\s*반?)?\s*(?:\d+\s*분)?\s*(?:만|더|으로|로|뒤로|앞으로)?\s*(?:앞)?(?:옮겨|옮기|미뤄|미루|미룰|당겨|당기|늦춰|바꿔|변경|연기)\S*(?:\s*\S*)?$/, '$1').replace(/(?:을|를)$/, '').trim();
+      const o = build(a, 'event', plain.slice(0, 0), now), c = { type: 'move', q, ...when(o, now) };
+      if (sh && (sh[1] || sh[3])) return { ...c, shift: ((sh[1] | 0) * 60 + (sh[2] ? 30 : 0) + (sh[3] | 0)) * (back ? -1 : 1) };
+      const n = build(b.length ? b : a, 'event', '', now);
+      if (!b.length) Object.assign(c, { from: null, at: null });
+      if (!n.dated && !n.timed) return { type: 'unknown', text: src };
+      return { ...c, toDate: n.dated ? day0(n.start) : null, toMin: n.timed ? n.start.getHours() * 60 + n.start.getMinutes() : null, toLen: b.filter(i => i.k === 'time').length > 1 ? (n.end - n.start) / MIN : null, guess: n.guess };
+    }
+    if (ask) {
+      const o = build(items, 'event', '', now), q = T.title.replace(/\s*(?:은|는|이|가)?\s*(?:언제|뭐|무슨|어떤|약속)\S*(?:\s*\S*)?$/, '').replace(/^(?:뭐|무슨|어떤|약속|좀).*$/, '').trim();
+      return { type: 'query', q, ...when(o, now) };
+    }
+    const wake = /깨워|기상/.test(plain), al = /알람/.test(plain), both = /(일정|캘린더|달력|스케줄|약속|미팅|회의).*알람|알람.*(일정|캘린더|달력|스케줄)|알람도/.test(plain);
+    const lead = items.find(i => i.k === 'lead');
+    const kind = wake || (al && !both && !lead) ? 'alarm' : 'event', o = build(items, kind, plain, now, base, prev);
+    if (!o.start) return { type: 'unknown', text: src, title: T.title };
+    if (kind === 'alarm' && o.allDay) return { type: 'unknown', text: src, need: 'time', title: T.title };
+    let title = T.title;
+    if (!items.some(i => i.k === 'time')) title = title.replace(/^(?:새벽|아침|오전|오후|밤|저녁|점심)에\s*/, '').replace(/^(?:새벽|오전|오후)\s+/, '');
+    title = title.replace(/^(?:새벽|아침|오전|오후|밤|저녁|점심)(?:에)?$/, kind === 'alarm' ? '' : '$&');
+    const c = { type: kind, title: title || (kind === 'alarm' ? (wake ? '기상' : '알람') : '일정'), loc: T.loc, memo: T.memo || '', start: o.start, end: o.end, allDay: !!o.allDay, rec: o.rec || null, guess: !!o.guess, lead: lead ? lead.v : null, alarm: both || !!lead ? true : null };
+    return c;
+  }
+  // 조회·삭제·변경에서 찾을 범위
+  function when(o, now) {
+    if (o.week != null) { const m = addD(mon(day0(now)), o.week * 7); return { from: m, to: addD(m, 7), at: null, label: ['이번 주', '다음 주', '다다음 주'][o.week] }; }
+    if (!o.start) return { from: null, to: null, at: null };
+    const d = day0(o.start), end = o.allDay ? o.end : addD(d, 1);
+    return { from: o.dated ? d : null, to: o.dated ? end : null, at: o.timed ? o.start.getHours() * 60 + o.start.getMinutes() : null };
+  }
+  const has = s => lex(normal(s)).items.some(i => /date|time|rel|rec|week/.test(i.k));
+  function parse(text, now = new Date()) {
+    const raw = text.trim().split(/(?<=[가-힣]\s?(?:이고|있고|하고|되고|돼고|가고|주고|놓고))\s+|\s*(?:그리고|그담에|그 다음에)\s*|[,.\n;]+\s*/).filter(Boolean), parts = [];
+    for (const p of raw) { if (parts.length && !(has(p) && has(parts[parts.length - 1]))) parts[parts.length - 1] += ' ' + p; else parts.push(p); }
+    let base = null, prev = null; const out = [];
+    for (const p of parts) { const c = one(p, now, base, prev); out.push(c); if (c.start) { base = day0(c.start); prev = c.allDay ? null : c.start; } }
+    return out;
+  }
+  const flat = s => (s || '').replace(/\s+/g, '').toLowerCase();
+  // 말한 이름과 비슷한 일정 고르기
+  function match(list, c) {
+    const q = flat(c.q);
+    return list.filter(e => {
+      if (c.at != null && !e.allDay) { const m = new Date(e.start), v = m.getHours() * 60 + m.getMinutes(); if (v !== c.at && (v + 720) % 1440 !== c.at) return false; }
+      if (!q) return true;
+      const t = flat(e.title + (e.loc || ''));
+      return t.includes(q) || (t.length > 1 && q.includes(t)) || c.q.split(/\s+/).some(w => w.length > 1 && t.includes(flat(w).replace(/(?:이랑|랑|하고|와|과)$/, '')));
+    });
+  }
+  function rrule(r) { return r.f === 'DAILY' ? 'FREQ=DAILY' : r.f === 'MONTHLY' ? 'FREQ=MONTHLY;BYMONTHDAY=' + r.md : 'FREQ=WEEKLY;BYDAY=' + r.days.map(d => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]).join(','); }
+  return { parse, match, rrule, day0, addD, mon, MIN, DAY, WD };
+})();
+if (typeof module !== 'undefined') module.exports = Malil;
+</script>
+<script>{
+const $ = i => document.getElementById(i), { MIN, DAY, WD, day0, addD, mon } = Malil, esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const PH = window.Phone, PUB = !PH && window.MALIL_PUBLIC, droid = /Android/i.test(navigator.userAgent), z = n => String(n).padStart(2, '0');
+const hm = d => { d = new Date(d); const h = d.getHours(); return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + z(d.getMinutes()); };
+const md = d => { d = new Date(d); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; };
+const span = e => e.allDay ? (e.end - e.start > DAY * 1.5 ? `${md(e.start)}부터 ${md(+e.end - DAY)}까지` : md(e.start) + ' 하루 종일') : `${md(e.start)} ${hm(e.start)}`;
+const leadT = n => n === 0 ? '정각' : n % 1440 === 0 ? n / 1440 + '일 전' : n % 60 === 0 ? n / 60 + '시간 전' : n + '분 전';
+// [알람 …]은 이 앱이 울리고, [시계 알람 …]은 삼성 시계 앱에 들어 있다는 표시
+const tag = (n, k) => n == null ? '' : `[${k ? '시계 ' : ''}알람 ${n}분 전]`, untag = s => { const m = /\[(?:시계 )?알람 (\d+)분 전\]/.exec(s || ''); return m ? +m[1] : null; }, memoOf = s => String(s || '').replace(/\s*\[(?:시계 )?알람 \d+분 전\]/, '').trim(), withTag = (m, t) => [m, t].filter(Boolean).join('\n'), inClock = e => /\[시계 알람/.test(e.desc || '');
+let S = { lead: 30, auto: true }; try { S = { ...S, ...JSON.parse(localStorage.getItem('malil') || '{}') }; } catch { }
+const save = () => { try { localStorage.setItem('malil', JSON.stringify(S)); } catch { } };
+
+// 저장소: 앱이면 휴대폰 캘린더, 웹이면 구글 캘린더
+const iso = d => { d = new Date(d); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:00`; };
+let mcp;
+const call = async (tool, args) => {
+  if (mcp === undefined) mcp = await window.claude?.use?.('mcp') ?? null;
+  if (!mcp) throw { code: 'none' };
+  const r = await mcp.callTool('Google Calendar', tool, args); let p = r?.payload ?? r;
+  if (typeof p === 'string') try { p = JSON.parse(p); } catch { }
+  return p;
+};
+const jr = s => { const r = JSON.parse(s); if (r && r.error) throw { code: r.error }; return r; };
+// 공개용: 일정을 이 휴대폰 브라우저에만 저장하고, 캘린더로는 링크나 파일로 보낸다
+const LS = { get: () => { try { return JSON.parse(localStorage.getItem('malil-ev') || '[]'); } catch { return []; } }, set: v => localStorage.setItem('malil-ev', JSON.stringify(v)) };
+const LP = {
+  list: async (a, b) => {
+    a = +a; b = +b; const out = [];
+    for (const e of LS.get()) {
+      const len = e.end - e.start, put = s => { if (s < b && (s + len > a || s >= a)) out.push({ ...e, start: s, end: s + len, rec: !!e.rrule }); };
+      if (!e.rrule) { put(e.start); continue; }
+      const off = e.start - day0(e.start), by = (/BYDAY=([A-Z,]+)/.exec(e.rrule) || [])[1]?.split(','), md = +(/BYMONTHDAY=(\d+)/.exec(e.rrule) || [])[1];
+      for (let d = day0(Math.max(e.start, a - len)); +d < b; d = addD(d, 1)) if ((!by || by.includes(['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d.getDay()])) && (!md || d.getDate() === md) && !(e.skip || []).includes(+d + off)) put(+d + off);
+    }
+    return out;
+  },
+  text: async (e, title) => LS.set(LS.get().map(x => x.id === e.id ? { ...x, title } : x)),
+  add: async e => { const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); LS.set([...LS.get(), { id, title: e.title, loc: e.loc || '', start: +e.start, end: +e.end, allDay: !!e.allDay, rrule: e.rrule || '', alarm: e.alarm ?? null, desc: memoOf(e.desc) }]); return id; },
+  move: async (e, s, n) => { if (e.rec) { await LP.del(e); await LP.add({ ...e, start: s, end: n, rrule: '' }); } else LS.set(LS.get().map(x => x.id === e.id ? { ...x, start: +s, end: +n } : x)); },
+  del: async (e, all) => LS.set(e.rec && !all ? LS.get().map(x => x.id === e.id ? { ...x, skip: [...(x.skip || []), +e.start] } : x) : LS.get().filter(x => x.id !== e.id))
+};
+const st = (t, al) => { const s = iso(t).replace(/[-:]/g, ''); return al ? s.slice(0, 8) : s; };
+const toGoogle = e => open('https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: st(e.start, e.allDay) + '/' + st(e.end, e.allDay), ...(e.loc ? { location: e.loc } : {}), ...(memoOf(e.desc) ? { details: memoOf(e.desc) } : {}), ...(e.rrule ? { recur: 'RRULE:' + e.rrule } : {}) }), '_blank', 'noopener');
+const toFile = e => {
+  const q = t => String(t || '').replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), k = e.allDay ? ';VALUE=DATE:' : ':';
+  const t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//malil//KO', 'BEGIN:VEVENT', 'UID:' + (e.id || Date.now()) + '@malil', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART' + k + st(e.start, e.allDay), 'DTEND' + k + st(e.end, e.allDay), 'SUMMARY:' + q(e.title), ...(e.loc ? ['LOCATION:' + q(e.loc)] : []), ...(memoOf(e.desc) ? ['DESCRIPTION:' + q(memoOf(e.desc))] : []), ...(e.rrule ? ['RRULE:' + e.rrule] : []), ...(e.alarm != null ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + q(e.title), `TRIGGER:-PT${e.alarm}M`, 'END:VALARM'] : []), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/calendar' })); a.download = 'malil.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+const P = PUB ? LP : PH ? {
+  list: async (a, b) => jr(PH.list(+a, +b)).map(e => ({ ...e, alarm: untag(e.desc) })),
+  add: async e => jr(PH.add(JSON.stringify({ title: e.title, loc: e.loc || '', start: +e.start, end: +e.end, allDay: !!e.allDay, rrule: e.rrule || '', desc: e.desc || tag(e.alarm), alarm: e.quiet ? -1 : e.alarm ?? -1 }))).id,
+  text: async (e, title, desc) => jr(PH.text(String(e.id), title, desc)),
+  move: async (e, s, n) => jr(PH.move(String(e.id), +e.start, !!e.rec, +s, +n)),
+  del: async (e, all) => jr(PH.del(String(e.id), +e.start, !!e.rec && !all))
+} : {
+  list: async (a, b) => {
+    const out = []; let t;
+    for (let i = 0; i < 5; i++) { const r = await call('list_events', { startTime: iso(a), endTime: iso(b), orderBy: 'startTime', pageSize: 250, ...(t ? { pageToken: t } : {}) }); out.push(...(r?.events || [])); if (!(t = r?.nextPageToken)) break; }
+    const day = s => { const [y, m, d] = s.slice(0, 10).split('-'); return +new Date(y, m - 1, d); };
+    return out.filter(e => e.status !== 'cancelled' && e.start).map(e => { const al = !e.start.dateTime; return { id: e.id, series: e.recurringEventId, rec: !!(e.recurringEventId || e.recurrence?.length || e.recurrenceData?.length), title: e.summary || '(제목 없음)', loc: e.location || '', allDay: al, start: al ? day(e.start.date || e.start.dateTime) : +new Date(e.start.dateTime), end: al ? day(e.end.date) : +new Date(e.end.dateTime), alarm: untag(e.description), desc: e.description || '' }; });
+  },
+  add: async e => {
+    const r = await call('create_event', { summary: e.title, startTime: iso(e.start), endTime: iso(e.end), ...(e.allDay ? { allDay: true } : {}), ...(e.loc ? { location: e.loc } : {}), ...(e.rrule ? { recurrenceData: ['RRULE:' + e.rrule] } : {}), ...(e.alarm != null ? { description: e.desc || tag(e.alarm), overrideReminders: [{ method: 'popup', minutes: e.alarm }] } : e.desc ? { description: e.desc } : {}) });
+    return r?.id ?? r?.event?.id ?? null;
+  },
+  move: (e, s, n) => call('update_event', { eventId: e.id, startTime: iso(s), endTime: iso(n), notificationLevel: 'EXTERNAL_ONLY', ...(e.allDay ? { allDay: true } : {}) }),
+  text: (e, title) => call('update_event', { eventId: e.id, summary: title, notificationLevel: 'EXTERNAL_ONLY' }),
+  del: (e, all) => call('delete_event', { eventId: all && e.series ? e.series : e.id, notificationLevel: 'EXTERNAL_ONLY' })
+};
+const why = x => (x instanceof Error && !x.code && console.error(x), { none: '구글 캘린더에 연결되지 않았습니다. Claude 설정의 커넥터에서 Google Calendar를 연결한 뒤 다시 여세요.', server_not_connected: '구글 캘린더 커넥터가 꺼져 있습니다. Claude 설정에서 연결해 주세요.', not_granted: '캘린더 사용을 허용해야 등록할 수 있습니다. 화면을 다시 열어 허용해 주세요.', perm: '캘린더 권한이 꺼져 있습니다. 설정의 "권한 확인"을 눌러 허용해 주세요.', nocal: '휴대폰에 일정을 넣을 캘린더가 없습니다. 삼성 캘린더에 구글 계정을 추가해 주세요.' }[x?.code] || '캘린더에 연결하지 못했습니다. 잠시 뒤 다시 해보세요.');
+
+// 화면
+let sel = day0(new Date()), wk = [], openId = null, loadN = 0;
+async function load() {
+  const a = mon(sel), n = ++loadN; head();
+  try { const r = await P.list(a, addD(a, 14)); if (n !== loadN) return; wk = r.sort((x, y) => x.start - y.start); $('no').dataset.err = ''; } catch (x) { if (n !== loadN) return; wk = []; $('no').dataset.err = why(x); }
+  head(); list();
+}
+const on = d => { const a = +day0(d), b = +addD(day0(d), 1); return wk.filter(e => e.start < b && (e.end > a || e.start >= a)); };
+function head() {
+  const t = day0(new Date()), a = mon(sel);
+  $('day').textContent = `${sel.getMonth() + 1}월 ${sel.getDate()}일 (${WD[sel.getDay()]})`;
+  const nx = wk.find(e => !e.allDay && e.start > Date.now());
+  const g = nx && Math.round((nx.start - Date.now()) / MIN);
+  $('nx').textContent = nx ? `다음은 ${+day0(nx.start) === +t ? '' : +day0(nx.start) === +addD(t, 1) ? '내일 ' : md(nx.start) + ' '}${hm(nx.start)} ${nx.title}${g < 60 ? `, ${g}분 뒤` : g < 1440 ? `, ${Math.floor(g / 60)}시간 뒤` : ''}` : '말만 하면 일정과 알람을 넣어 드려요.';
+  $('wk').innerHTML = '<button data-w="-7" aria-label="지난주">‹</button>' + [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addD(a, i); return `<button class="d ${+d === +sel ? 'on' : ''} ${+d === +t ? 'now' : ''} ${on(d).length ? 'has' : ''}" data-d="${+d}" aria-label="${md(d)}">${WD[d.getDay()]}<b>${d.getDate()}</b><i></i></button>`; }).join('') + '<button data-w="7" aria-label="다음 주">›</button>';
+}
+const EX = ['내일 두 시에 치과', '아침 일곱 시에 깨워줘', '매주 목요일 9시에 운동', '내일 일정 뭐야?', '치과 한 시간 미뤄줘'];
+function list() {
+  const L = on(sel);
+  $('ls').innerHTML = L.map(e => `<li class="e ${e.end < Date.now() ? 'past' : ''}"><button data-e="${esc(e.id)}|${e.start}"><span><time>${e.allDay ? '종일' : hm(e.start)}</time>${e.allDay ? '' : `<br><small>${hm(e.end)}</small>`}</span><span><strong>${esc(e.title)}</strong>${e.loc ? `<small>${esc(e.loc)}</small><br>` : ''}${memoOf(e.desc) ? `<small>${esc(memoOf(e.desc).slice(0, 80))}</small><br>` : ''}${e.alarm != null && !e.allDay && !PUB ? `<span class="al">${inClock(e) ? '시계 앱 알람' : '알람'} ${hm(e.start - e.alarm * MIN)}</span>` : ''}${e.rec ? ' <small>반복</small>' : ''}</span></button>${openId === e.id + '|' + e.start ? `<div class="acts"><button data-a="txt">내용 고치기</button>${e.allDay ? '' : '<button data-a="hour">1시간 뒤로</button>'}<button data-a="day">하루 뒤로</button><button data-a="del">${e.rec ? '이번만 삭제' : '삭제'}</button>${e.rec ? '<button data-a="all">반복 전체 삭제</button>' : ''}${PUB ? '<button data-a="goo">구글 캘린더로</button><button data-a="ics">다른 캘린더로</button>' : ''}</div>` : ''}</li>`).join('');
+  const er = $('no').dataset.err;
+  $('no').innerHTML = er ? `<p>${esc(er)}</p><button id="re">다시 불러오기</button>` : L.length ? '' : `<p>이날은 일정이 없습니다. 이렇게 말해 보세요.</p><div class="ex">${EX.map(x => `<button data-x="${x}">${x}</button>`).join('')}</div>`;
+  if (er) $('re').onclick = load;
+}
+const find = k => wk.find(e => e.id + '|' + e.start === k);
+$('wk').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.w) { sel = addD(sel, +b.dataset.w); load(); } else { sel = new Date(+b.dataset.d); openId = null; head(); list(); } };
+$('ls').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.e) { openId = openId === b.dataset.e ? null : b.dataset.e; return list(); }
+  const v = find(openId); if (!v) return; if (b.dataset.a === 'txt') { openId = null; list(); return rename(v); } if (b.dataset.a === 'goo') return toGoogle(v); if (b.dataset.a === 'ics') return toFile(v); openId = null;
+  if (b.dataset.a === 'hour') move(v, v.start + 60 * MIN); else if (b.dataset.a === 'day') move(v, +addD(v.start, 1) + (v.start - day0(new Date(v.start)))); else remove(v, b.dataset.a === 'all');
+};
+$('no').onclick = e => { const x = e.target.dataset?.x; if (x) { $('say').value = x; $('say').focus(); hint('고쳐서 확인을 누르거나, 마이크를 누르고 말하세요.'); } };
+$('bt').onclick = () => { sel = day0(new Date()); load(); };
+const hint = s => $('hint').textContent = s || '';
+
+// 결과 카드
+function card(html, acts = []) {
+  const c = document.createElement('div'); c.className = 'c'; c.innerHTML = html;
+  if (acts.length) { const r = document.createElement('div'); r.className = 'r'; for (const [t, f, go] of acts) { const b = document.createElement('button'); b.textContent = t; if (go) b.className = 'go'; b.onclick = async () => { const keep = /넣기$|받기$|보기$/.test(t); if (!keep) r.querySelectorAll('button').forEach(x => x.disabled = true); try { await f(c); } catch (x) { card(`<p>${esc(why(x))}</p>`); c.remove(); } }; r.append(b); } c.append(r); }
+  $('cs').prepend(c); while ($('cs').children.length > 4) $('cs').lastChild.remove(); $('cs').scrollTop = 0; return c;
+}
+const close = ['확인', c => c.remove()];
+const go = d => { sel = day0(new Date(d)); openId = null; return load(); };
+async function move(v, s, len) {
+  try {
+    const n = +s + (len ? len * MIN : v.end - v.start); await P.move(v, s, n); const old = PH && inClock(v); if (old) { v.desc = v.desc.replace('[시계 알람 ', '[알람 '); await P.text(v, v.title, v.desc); } await go(s);
+    card(`<p>옮겼어요</p><p class="w">${esc(span({ ...v, start: +s, end: n }))}</p><p>${esc(v.title)}</p>${old ? OLD : ''}`, [close, ...(old ? [CLK] : []), ...(v.rec ? [] : [['되돌리기', async c => { await P.move({ ...v, start: +s }, v.start, v.end); c.remove(); go(v.start); }]])]);
+  } catch (x) { card(`<p>${esc(why(x))}</p>`, [close]); }
+}
+async function remove(v, all) {
+  try {
+    await P.del(v, all); await load();
+    card(`<p>지웠어요</p><p class="w">${esc(v.title)}</p><p>${esc(all ? '반복 전체' : span(v))}</p>${PH && inClock(v) ? OLD : ''}`, [close, ...(PH && inClock(v) ? [CLK] : []), ...(v.rec ? [] : [['되돌리기', async c => { await P.add(v); c.remove(); load(); }]])]);
+  } catch (x) { card(`<p>${esc(why(x))}</p>`, [close]); }
+}
+const OLD = '<p class="al">시계 앱에 넣은 알람은 그대로 있어요. 시계 앱에서 꺼 주세요.</p>', CLK = ['시계 앱에서 보기', () => PH.openClock()];
+function rename(v) {
+  const c = card(`<p>내용 고치기</p><input class="nm" value="${esc(v.title)}" aria-label="내용">`, [['저장', async k => { const t = k.querySelector('input').value.trim(); if (t) { await P.text(v, t, v.desc || ''); v.title = t; } k.remove(); load(); }, 1], ['취소', k => k.remove()]]);
+  c.querySelector('input').focus(); c.querySelector('input').select();
+}
+const setClock = (at, title, days) => { const d = new Date(at); return PH.clock(d.getHours(), d.getMinutes(), title, JSON.stringify(days)); };
+async function addEv(c, text) {
+  const isA = c.type === 'alarm'; let lead = c.allDay ? null : isA ? 0 : c.lead ?? (S.lead >= 0 ? S.lead : c.alarm ? 0 : null);
+  if (lead > 0 && c.start > Date.now() && c.start - lead * MIN <= Date.now()) lead = 0;
+  if (isA && PH && c.guess && !c.rec) {
+    const o = +c.start + (new Date(c.start).getHours() < 12 ? 12 : -12) * 60 * MIN, two = [+c.start, o <= Date.now() ? o + DAY : o].sort((x, y) => x - y);
+    return card(`<p class="w">오전인가요, 오후인가요?</p><p>${esc(c.title)}</p>`, two.map(t => [`${md(t)} ${hm(t)}`, async k => { k.remove(); await addEv({ ...c, start: new Date(t), end: new Date(t + 60 * MIN), guess: false }, text); }, 1]));
+  }
+  const e = { title: c.title, loc: c.loc, start: +c.start, end: isA ? +c.start + 5 * MIN : +c.end, allDay: c.allDay, rrule: c.rrule || (c.rec ? Malil.rrule(c.rec) : ''), alarm: lead, quiet: isA, rec: !!(c.rec || c.rrule) };
+  // 삼성 시계 앱은 날짜를 받지 않는다. 24시간 안은 그대로, 일주일 안의 알람은 그 요일로 넣는다
+  const at = e.start - (lead || 0) * MIN, gap = at - Date.now(), one = !e.rec;
+  const days = !PH || lead == null || gap <= 0 ? null : c.rec?.days && isA ? c.rec.days : !one ? null : gap < DAY ? [] : isA && gap < 6.9 * DAY ? [new Date(at).getDay()] : null;
+  const clk = !!days && setClock(at, c.title, days), week = clk && one && days.length > 0;
+  if (week) PH.cleanup(at, c.title);
+  e.desc = withTag(c.memo, tag(lead, clk));
+  const when = esc(c.rec ? { DAILY: '매일', MONTHLY: `매달 ${c.rec.md}일` }[c.rec.f] || c.rec.days.map(x => WD[x]).join('·') + '요일마다' : span(e)) + (c.rec && !e.allDay ? ' ' + hm(e.start) : '');
+  const form = x => `<p class="w">${esc(e.title)}</p><dl><dt>일시</dt><dd>${when}${!e.allDay && !isA ? '~' + hm(e.end) : ''}</dd>${e.loc ? `<dt>장소</dt><dd>${esc(e.loc)}</dd>` : ''}${c.memo ? `<dt>메모</dt><dd>${esc(c.memo)}</dd>` : ''}${x.filter(y => y[1]).map(y => `<dt>${y[0]}</dt><dd>${y[1]}</dd>`).join('')}</dl>`;
+  const wk1 = week ? `<p class="dim">시계 앱은 날짜를 못 받아 "매주 ${WD[days[0]]}요일"로 들어갔어요. 울린 뒤에 끄라고 알려 드릴게요.</p>` : '';
+  if (isA && clk && /^(기상|알람)$/.test(c.title)) return card(`<p>삼성 시계 앱에 넣었어요</p><p class="w">${when}</p><p>${esc(c.title)}</p>${wk1}`, [close, CLK]);
+  e.id = await P.add(e); await go(e.start);
+  if (!e.id) e.id = wk.find(x => x.title === e.title && x.start === e.start)?.id;
+  const acts = [close];
+  if (c.guess && !e.rec) { const h = new Date(e.start).getHours(), d = (h < 12 ? 12 : -12) * 60 * MIN; acts.push([h < 12 ? '오후로 바꾸기' : '오전으로 바꾸기', async k => { k.remove(); await move({ ...e }, e.start + d); }]); }
+  if (e.id) acts.push(['되돌리기', async k => { await P.del({ ...e, series: null }, true); k.remove(); load(); if (clk) card(OLD, [close, CLK]); }]);
+  if (PUB) { acts.push(['구글 캘린더에 넣기', () => toGoogle(e), 1], ['다른 캘린더에 넣기', () => toFile(e)]); if (isA && droid) acts.push(['알람 앱 받기', () => { location.href = 'malil.apk'; }]); }
+  else if (!PH && text) acts.push(['Claude로 다시 해석', async k => { if (e.id) await P.del({ ...e, series: null }, true); k.remove(); await ai(text); }]);
+  if (PH) {
+    if (clk) acts.push(CLK); else if (lead != null && one && gap > 0 && gap < 6.9 * DAY) acts.push(['시계 앱에도 넣기', async k => { if (!setClock(at, c.title, [new Date(at).getDay()])) return; PH.cleanup(at, c.title); e.desc = withTag(c.memo, tag(lead, 1)); await P.text(e, e.title, e.desc); k.remove(); load(); }]);
+    acts.push(['내용 고치기', k => { k.remove(); rename(e); }]);
+    acts.splice(1, 0, ['캘린더에서 보기', () => PH.openEvent(String(e.id), e.start, e.end)]);
+    return card(form([['알람', lead == null ? '' : `<span class="al">${clk ? '삼성 시계 앱' : '말일정 앱'} ${hm(at)}${lead ? ` (${leadT(lead)})` : ''}</span>`]]) + wk1, acts);
+  }
+  card(form([['알림', lead != null ? `${hm(at)}${lead ? ` (${leadT(lead)})` : ''}` : '']]) + (PUB && isA ? '<p class="al">웹에서는 알람을 울릴 수 없어요. 캘린더에 넣거나 앱을 쓰세요.</p>' : ''), acts);
+}
+async function ai(text) {
+  const s = await window.claude?.use?.('sample'); if (!s) return card('<p>지금은 Claude를 부를 수 없습니다. 날짜와 시간을 넣어 다시 말해 주세요.</p>', [close]);
+  hint('Claude가 다시 읽는 중입니다.');
+  try {
+    const n = new Date(), r = await s.json(`지금은 ${iso(n)} (${WD[n.getDay()]}요일, 한국 시간)입니다. 아래 말을 일정과 알람으로 바꾸세요. JSON만 답하세요: {"items":[{"type":"event 또는 alarm","title":"짧은 제목","start":"YYYY-MM-DDTHH:MM","end":"YYYY-MM-DDTHH:MM","allDay":false,"rrule":"","loc":""}]}. 종일이면 allDay true, end는 마지막 날 다음 날 00:00. 날짜를 알 수 없으면 items를 빈 배열로 두세요.\n말: ${JSON.stringify(text)}`);
+    hint(); const it = (r?.items || []).filter(i => !isNaN(new Date(i.start)));
+    if (!it.length) return card('<p>날짜나 시간을 찾지 못했어요. 언제인지 넣어서 다시 말해 주세요.</p>', [close]);
+    for (const i of it) { const a = new Date(i.start), b = new Date(i.end); await addEv({ type: i.type === 'alarm' ? 'alarm' : 'event', title: String(i.title || '일정'), loc: i.loc || '', start: a, end: b > a ? b : new Date(+a + (i.allDay ? DAY : 60 * MIN)), allDay: !!i.allDay, rrule: String(i.rrule || '').replace(/^RRULE:/, ''), lead: null }); }
+  } catch { hint(); card('<p>Claude가 답하지 못했습니다. 잠시 뒤 다시 해보세요.</p>', [close]); }
+}
+async function run(text) {
+  text = text.trim(); if (!text) return; $('say').value = ''; hint(''); $('cs').replaceChildren();
+  for (const c of Malil.parse(text)) try {
+    if (c.type === 'event' || c.type === 'alarm') { await addEv(c, text); continue; }
+    if (c.type === 'unknown') {
+      if (c.need === 'time') { $('say').value = text; $('say').focus(); hint('몇 시에 울릴까요? 시간을 넣어 다시 말해 주세요.'); continue; }
+      card(`<p class="w">언제인가요?</p><p>${esc(c.title || text)}</p>`, [...['오늘', '내일', '모레'].map(d => [d, async k => { k.remove(); await run(d + ' ' + text); }, 1]), ...(PH || PUB ? [] : [['Claude로 해석', async k => { k.remove(); await ai(text); }]]), ['취소', k => k.remove()]]); continue;
+    }
+    const a = c.from || (c.type === 'query' && !c.q ? day0(new Date()) : new Date()), b = c.to || (c.type === 'query' && !c.q ? addD(day0(new Date()), 1) : addD(new Date(), 90));
+    const hit = Malil.match((await P.list(a, b)).sort((x, y) => x.start - y.start), c), lbl = c.label || (c.from ? md(c.from) : c.q ? '앞으로' : '오늘');
+    if (c.type === 'query') { if (c.from || hit[0]) await go(c.from && !c.week ? Math.max(+c.from, c.label ? (hit[0]?.start ?? +c.from) : 0) : hit[0].start); card(`<p>${esc(lbl)}${c.q ? ' ' + esc(c.q) : ''} 일정 ${hit.length}개</p>` + hit.slice(0, 8).map(e => `<p><b>${esc(span(e))}</b> ${esc(e.title)}</p>`).join('') + (hit.length > 8 ? `<p class="dim">외 ${hit.length - 8}개</p>` : ''), [close]); continue; }
+    if (!hit.length) { card(`<p class="w">그런 일정을 못 찾았어요</p><p>${esc([lbl, c.q].filter(Boolean).join(' '))}</p>`, [close]); continue; }
+    if (c.type === 'delete') { card(`<p class="w">이 일정을 지울까요?</p>`, [...hit.slice(0, 5).map(v => [`${span(v)} ${v.title}`, async k => { k.remove(); await remove(v); }]), ...(!c.q && hit.length > 1 ? [[`${hit.length}개 모두 지우기`, async k => { k.remove(); for (const v of hit) await P.del(v); await load(); card(`<p>${hit.length}개를 지웠어요</p>`, [close]); }, 1]] : []), ['취소', k => k.remove()]]); continue; }
+    const to = v => { if (c.shift) return v.start + c.shift * MIN; const d = c.toDate || day0(new Date(v.start)), m = c.toMin ?? (v.start - day0(new Date(v.start))) / MIN; return +new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, m); };
+    card(`<p class="w">이렇게 옮길까요?</p>`, [...hit.slice(0, 5).map(v => [`${v.title}: ${span(v)} → ${span({ ...v, start: to(v), end: to(v) + (v.end - v.start) })}`, async k => { k.remove(); await move(v, to(v), c.toLen); }, 1]), ['취소', k => k.remove()]]);
+  } catch (x) { card(`<p>${esc(why(x))}</p>`, [close]); }
+}
+// 앱을 열었을 때, 24시간 안으로 들어온 알람을 시계 앱으로 옮긴다
+let moved = 0;
+async function handoff() {
+  if (!PH || Date.now() - moved < 3600000) return; moved = Date.now();
+  try {
+    const now = Date.now(), L = (await P.list(now, now + 2 * DAY)).filter(e => !e.rec && !e.allDay && e.alarm != null && !inClock(e) && e.start - e.alarm * MIN > now + MIN && e.start - e.alarm * MIN < now + DAY).slice(0, 3);
+    for (const e of L) { if (!setClock(e.start - e.alarm * MIN, e.title, [])) break; await P.text(e, e.title, e.desc.replace('[알람 ', '[시계 알람 ')); await new Promise(r => setTimeout(r, 1200)); }
+    if (L.length) load();
+  } catch { }
+}
+$('f').onsubmit = e => { e.preventDefault(); const v = $('say').value; $('say').blur(); run(v); };
+
+// 마이크
+let live = false, dict, buf = '', tm;
+const lit = v => { live = v; $('mic').classList.toggle('on', v); $('mic').setAttribute('aria-label', v ? '그만 듣기' : '말하기'); };
+window.onSay = (k, t) => { if (k === 'part') $('say').value = t; else if (k === 'done') { lit(false); hint(); run(t); } else { const was = live; lit(false); if (t === 'none' && !was) return; if (t === 'none') handoff(); hint({ perm: '마이크 권한을 허용하면 말로 넣을 수 있습니다.', none: '잘 못 들었어요. 다시 누르고 말해 주세요.' }[t] || '음성 인식을 쓸 수 없습니다. 자판의 마이크로 말해 주세요.'); } };
+const SR = PUB && (window.SpeechRecognition || window.webkitSpeechRecognition);
+if (SR) {
+  let on = null, txt = '', er = '';
+  dict = {
+    start: async () => {
+      on = new SR(); on.lang = 'ko-KR'; on.interimResults = true; txt = er = '';
+      on.onresult = e => { txt = [...e.results].map(x => x[0].transcript).join(' ').trim(); $('say').value = txt; };
+      on.onerror = e => { er = e.error; };
+      on.onend = () => { lit(false); if (txt) { hint(); run(txt); } else hint({ 'not-allowed': '마이크가 막혀 있습니다. 주소창 왼쪽 아이콘을 눌러 마이크를 허용해 주세요.', 'service-not-allowed': '이 브라우저는 음성 인식을 막습니다. 크롬에서 열어 주세요.', network: '인터넷 연결을 확인해 주세요.' }[er] || '잘 못 들었어요. 다시 누르고 말해 주세요.'); };
+      on.start(); lit(true);
+    }, stop: () => on?.stop()
+  };
+} else if (PUB) {
+  typed();
+  if (droid) { const b = document.createElement('button'); b.textContent = '크롬에서 열어 마이크 쓰기'; b.onclick = () => { location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`; }; $('hint').after(b); b.style.marginBottom = '8px'; }
+}
+function typed() { const m = $('mic'); m.type = 'submit'; m.onclick = null; m.setAttribute('aria-label', '일정 넣기'); m.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'; $('say').placeholder = '눌러서 자판 마이크로 말하기'; hint('이 화면에서는 자판의 마이크로 말하고 화살표를 누르세요.'); }
+if (!PH && !PUB && window.claude?.use) window.claude.use('dictation').then(d => {
+  dict = d;
+  // Claude 앱 안에서는 웹페이지가 마이크를 못 쓴다. 안 되는 마이크 대신 넣기 버튼을 보여 준다.
+  if (!d) { typed(); return; }
+  const end = () => { clearTimeout(tm); tm = setTimeout(() => d.stop(), 1600); };
+  d.onPartial(({ text }) => { if (!text) return; $('say').value = (buf + ' ' + text).trim(); end(); });
+  d.onFinal(({ text }) => { buf = (buf + ' ' + text).trim(); $('say').value = buf; end(); });
+  d.onState(({ state }) => { if (state === 'listening') lit(true); else if (state === 'idle' && live) { lit(false); hint(); const t = buf || $('say').value; buf = ''; run(t); } });
+});
+if ($('mic').type !== 'submit') $('mic').onclick = () => {
+  if (PH) { if (live) return PH.hush(); lit(true); hint('듣고 있어요.'); return PH.listen(); }
+  if (dict) { if (live) return dict.stop(); buf = ''; $('say').value = ''; hint('듣고 있어요. 말이 끝나면 알아서 넣습니다.'); dict.start().catch(x => { lit(false); if (x?.code !== 'stopped') hint({ not_granted: '마이크가 막혀 있습니다. 주소창 왼쪽 아이콘을 눌러 마이크를 허용해 주세요.', dismissed: '마이크 사용을 허용해야 들을 수 있습니다. 다시 눌러 허용해 주세요.', rate_limited: '지금은 마이크가 바쁩니다. 잠시 뒤 다시 눌러 주세요.' }[x?.code] || '마이크를 쓸 수 없습니다. 글자 칸을 누르고 자판의 마이크로 말해 주세요.'); }); return; }
+  $('say').focus(); hint('자판에 있는 마이크를 누르고 말한 뒤 확인을 누르세요.');
+};
+
+// 설정
+document.querySelectorAll('.app').forEach(e => e.hidden = !PH);
+document.querySelectorAll('.pub').forEach(e => e.hidden = !PUB); if (PUB) { $('ll').textContent = '캘린더로 보낼 때 미리 알림'; $('apk').onclick = () => { location.href = 'malil.apk'; }; $('src').onclick = () => open('https://github.com/ohmypjy-spec/malil', '_blank', 'noopener'); navigator.serviceWorker?.register('sw.js').catch(() => { }); }
+$('lead').value = S.lead; $('auto').checked = S.auto;
+$('lead').onchange = e => { S.lead = +e.target.value; save(); }; $('auto').onchange = e => { S.auto = e.target.checked; save(); };
+$('bs').onclick = () => { document.body.classList.add('sets'); if (PH) { const c = JSON.parse(PH.cals()); $('cal').innerHTML = c.map(x => `<option value="${esc(x.id)}" ${x.on ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option>없음</option>'; } };
+$('ok').onclick = () => document.body.classList.remove('sets');
+$('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('clk').onclick = () => PH.openClock(); $('pm').onclick = () => PH.ask();
+$('note').textContent = PH ? '삼성 시계 앱에 들어간 알람은 시계 앱이 울립니다. 24시간 안의 알람은 바로, 그보다 먼 일정 알람은 때가 되어 앱을 열면 시계 앱으로 옮깁니다. 옮기기 전에는 이 앱이 울립니다.' : PUB ? '일정은 이 휴대폰의 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저의 음성 인식이 합니다. 진짜 알람이 필요하면 안드로이드 앱을 받으세요.' : '구글 캘린더에 저장됩니다. 삼성 캘린더에 같은 구글 계정이 있으면 휴대폰에도 나타납니다. 휴대폰에 말일정 앱이 있으면 진짜 알람으로 울리고, 없으면 캘린더 알림이 옵니다.';
+window.onPerm = () => load();
+window.onOpen = () => { load(); if (S.auto && !live && !document.body.classList.contains('sets')) $('mic').click(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !PH) load(); });
+setInterval(head, 60000); head(); load();
+if (PH) PH.ready();
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ t: $('say').value })); if (hot?.data?.t) $('say').value = hot.data.t;
+}</script></body></html>

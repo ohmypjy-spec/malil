@@ -33,7 +33,7 @@ main{flex:1;overflow-y:auto;padding-block:8px 16px}ul{list-style:none;margin:0;p
 </style>
 <main><div class="in"><ul id="ls"></ul><div id="no" class="no"></div></div></main>
 <section id="set"><div class="in"><h2>설정</h2>
-<label><span id="ll">일정을 넣으면 알람도 같이</span><select id="lead"><option value="-1">알람 없음</option><option value="0">정각에</option><option value="10">10분 전</option><option value="30">30분 전</option><option value="60">1시간 전</option></select></label>
+<label><span id="ll">시계 앱 알람</span><select id="lead"><option value="-1">알람 없음</option><option value="0">정각에</option><option value="10">10분 전</option><option value="30">30분 전</option><option value="60">1시간 전</option></select></label>
 <label class="app">일정을 넣을 캘린더<select id="cal"></select></label>
 <label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label>
 <p class="dim" id="note"></p><button id="ok">닫기</button><button class="app" id="clk">시계 앱 열기</button><button class="app" id="pm">권한 확인</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
@@ -55,6 +55,9 @@ const span = e => e.allDay ? (e.end - e.start > DAY * 1.5 ? `${md(e.start)}부�
 const leadT = n => n === 0 ? '정각' : n % 1440 === 0 ? n / 1440 + '일 전' : n % 60 === 0 ? n / 60 + '시간 전' : n + '분 전';
 // [알람 …]은 이 앱이 울리고, [시계 알람 …]은 삼성 시계 앱에 들어 있다는 표시
 const tag = (n, k) => n == null ? '' : `[${k ? '시계 ' : ''}알람 ${n}분 전]`, untag = s => { const m = /\[(?:시계 )?알람 (\d+)분 전\]/.exec(s || ''); return m ? +m[1] : null; }, memoOf = s => String(s || '').replace(/\s*\[(?:시계 )?알람 \d+분 전\]/, '').trim(), withTag = (m, t) => [m, t].filter(Boolean).join('\n'), inClock = e => /\[시계 알람/.test(e.desc || '');
+// 캘린더 알림은 하루 전. 종일 일정은 전날 오전 9시, 하루가 안 남은 일정은 시작 전 알림으로 바꾼다
+const remOf = e => e.allDay ? (e.start - Date.now() > 900 * MIN ? 900 : null) : e.start - Date.now() > DAY ? 1440 : e.quiet ? null : e.alarm ?? 30;
+const remT = e => { const r = remOf(e); return r == null ? '' : r === 900 ? '전날 오전 9:00' : r === 1440 ? `하루 전 (${md(e.start - DAY)} ${hm(e.start)})` : leadT(r); };
 let S = { lead: 30, auto: true }; try { S = { ...S, ...JSON.parse(localStorage.getItem('malil') || '{}') }; } catch { }
 const save = () => { try { localStorage.setItem('malil', JSON.stringify(S)); } catch { } };
 
@@ -91,12 +94,12 @@ const st = (t, al) => { const s = iso(t).replace(/[-:]/g, ''); return al ? s.sli
 const toGoogle = e => open('https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: st(e.start, e.allDay) + '/' + st(e.end, e.allDay), ...(e.loc ? { location: e.loc } : {}), ...(memoOf(e.desc) ? { details: memoOf(e.desc) } : {}), ...(e.rrule ? { recur: 'RRULE:' + e.rrule } : {}) }), '_blank', 'noopener');
 const toFile = e => {
   const q = t => String(t || '').replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), k = e.allDay ? ';VALUE=DATE:' : ':';
-  const t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//malil//KO', 'BEGIN:VEVENT', 'UID:' + (e.id || Date.now()) + '@malil', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART' + k + st(e.start, e.allDay), 'DTEND' + k + st(e.end, e.allDay), 'SUMMARY:' + q(e.title), ...(e.loc ? ['LOCATION:' + q(e.loc)] : []), ...(memoOf(e.desc) ? ['DESCRIPTION:' + q(memoOf(e.desc))] : []), ...(e.rrule ? ['RRULE:' + e.rrule] : []), ...(e.alarm != null ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + q(e.title), `TRIGGER:-PT${e.alarm}M`, 'END:VALARM'] : []), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  const t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//malil//KO', 'BEGIN:VEVENT', 'UID:' + (e.id || Date.now()) + '@malil', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART' + k + st(e.start, e.allDay), 'DTEND' + k + st(e.end, e.allDay), 'SUMMARY:' + q(e.title), ...(e.loc ? ['LOCATION:' + q(e.loc)] : []), ...(memoOf(e.desc) ? ['DESCRIPTION:' + q(memoOf(e.desc))] : []), ...(e.rrule ? ['RRULE:' + e.rrule] : []), ...(remOf(e) != null ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + q(e.title), `TRIGGER:-PT${remOf(e)}M`, 'END:VALARM'] : []), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/calendar' })); a.download = 'malil.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
 const P = PUB ? LP : PH ? {
   list: async (a, b) => jr(PH.list(+a, +b)).map(e => ({ ...e, alarm: untag(e.desc) })),
-  add: async e => jr(PH.add(JSON.stringify({ title: e.title, loc: e.loc || '', start: +e.start, end: +e.end, allDay: !!e.allDay, rrule: e.rrule || '', desc: e.desc || tag(e.alarm), alarm: e.quiet ? -1 : e.alarm ?? -1 }))).id,
+  add: async e => jr(PH.add(JSON.stringify({ title: e.title, loc: e.loc || '', start: +e.start, end: +e.end, allDay: !!e.allDay, rrule: e.rrule || '', desc: e.desc || tag(e.alarm), alarm: remOf(e) ?? -1 }))).id,
   text: async (e, title, desc, loc = e.loc) => jr(PH.text(String(e.id), title, desc, loc || '')),
   move: async (e, s, n) => jr(PH.move(String(e.id), +e.start, !!e.rec, +s, +n)),
   del: async (e, all) => jr(PH.del(String(e.id), +e.start, !!e.rec && !all))
@@ -108,7 +111,7 @@ const P = PUB ? LP : PH ? {
     return out.filter(e => e.status !== 'cancelled' && e.start).map(e => { const al = !e.start.dateTime; return { id: e.id, series: e.recurringEventId, rec: !!(e.recurringEventId || e.recurrence?.length || e.recurrenceData?.length), title: e.summary || '(제목 없음)', loc: e.location || '', allDay: al, start: al ? day(e.start.date || e.start.dateTime) : +new Date(e.start.dateTime), end: al ? day(e.end.date) : +new Date(e.end.dateTime), alarm: untag(e.description), desc: e.description || '' }; });
   },
   add: async e => {
-    const r = await call('create_event', { summary: e.title, startTime: iso(e.start), endTime: iso(e.end), ...(e.allDay ? { allDay: true } : {}), ...(e.loc ? { location: e.loc } : {}), ...(e.rrule ? { recurrenceData: ['RRULE:' + e.rrule] } : {}), ...(e.alarm != null ? { description: e.desc || tag(e.alarm), overrideReminders: [{ method: 'popup', minutes: e.alarm }] } : e.desc ? { description: e.desc } : {}) });
+    const r = await call('create_event', { summary: e.title, startTime: iso(e.start), endTime: iso(e.end), ...(e.allDay ? { allDay: true } : {}), ...(e.loc ? { location: e.loc } : {}), ...(e.rrule ? { recurrenceData: ['RRULE:' + e.rrule] } : {}), ...(e.desc || e.alarm != null ? { description: e.desc || tag(e.alarm) } : {}), ...(remOf(e) != null ? { overrideReminders: [{ method: 'popup', minutes: remOf(e) }] } : {}) });
     return r?.id ?? r?.event?.id ?? null;
   },
   move: (e, s, n) => call('update_event', { eventId: e.id, startTime: iso(s), endTime: iso(n), notificationLevel: 'EXTERNAL_ONLY', ...(e.allDay ? { allDay: true } : {}) }),
@@ -222,9 +225,9 @@ async function addEv(c, text) {
     if (clk) acts.push(CLK);
     acts.push(['내용 고치기', k => { k.remove(); rename(e); }]);
     acts.splice(1, 0, ['캘린더에서 보기', () => PH.openEvent(String(e.id), e.start, e.end)]);
-    return card(form([['알람', lead == null ? '' : `<span class="al">${clk ? '삼성 시계 앱' : '말일정 앱'} ${hm(at)}${lead ? ` (${leadT(lead)})` : ''}</span>`]]) + wk1, acts);
+    return card(form([['알림', remT(e) && `캘린더 ${remT(e)}`], ['알람', lead == null ? '' : `<span class="al">${clk ? '삼성 시계 앱' : '말일정 앱'} ${hm(at)}${lead ? ` (${leadT(lead)})` : ''}</span>`]]) + wk1, acts);
   }
-  card(form([['알림', lead != null ? `${hm(at)}${lead ? ` (${leadT(lead)})` : ''}` : '']]) + (PUB && isA ? '<p class="al">웹에서는 알람을 울릴 수 없어요. 캘린더에 넣거나 앱을 쓰세요.</p>' : ''), acts);
+  card(form([['알림', remT(e)]]) + (PUB && isA ? '<p class="al">웹에서는 알람을 울릴 수 없어요. 캘린더에 넣거나 앱을 쓰세요.</p>' : ''), acts);
 }
 async function ai(text) {
   const s = await window.claude?.use?.('sample'); if (!s) return card('<p>지금은 Claude를 부를 수 없습니다. 날짜와 시간을 넣어 다시 말해 주세요.</p>', [close]);
@@ -303,13 +306,13 @@ if ($('mic').type !== 'submit') $('mic').onclick = () => {
 
 // 설정
 document.querySelectorAll('.app').forEach(e => e.hidden = !PH);
-document.querySelectorAll('.pub').forEach(e => e.hidden = !PUB); if (PUB) { $('ll').textContent = '캘린더로 보낼 때 미리 알림'; $('apk').onclick = () => { location.href = 'malil.apk'; }; $('src').onclick = () => open('https://github.com/ohmypjy-spec/malil', '_blank', 'noopener'); navigator.serviceWorker?.register('sw.js').catch(() => { }); }
+document.querySelectorAll('.pub').forEach(e => e.hidden = !PUB); if (PUB) { $('ll').parentNode.hidden = true; $('apk').onclick = () => { location.href = 'malil.apk'; }; $('src').onclick = () => open('https://github.com/ohmypjy-spec/malil', '_blank', 'noopener'); navigator.serviceWorker?.register('sw.js').catch(() => { }); }
 $('lead').value = S.lead; $('auto').checked = S.auto;
 $('lead').onchange = e => { S.lead = +e.target.value; save(); }; $('auto').onchange = e => { S.auto = e.target.checked; save(); };
 $('bs').onclick = () => { document.body.classList.add('sets'); if (PH) { const c = JSON.parse(PH.cals()); $('cal').innerHTML = c.map(x => `<option value="${esc(x.id)}" ${x.on ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option>없음</option>'; } };
 $('ok').onclick = () => document.body.classList.remove('sets');
 $('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('clk').onclick = () => PH.openClock(); $('pm').onclick = () => PH.ask();
-$('note').textContent = PH ? '삼성 시계 앱에 들어간 알람은 시계 앱이 울립니다. 일주일 안의 알람은 바로 들어가고, 그보다 먼 알람은 이 앱이 울립니다.' : PUB ? '일정은 이 휴대폰의 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저의 음성 인식이 합니다. 진짜 알람이 필요하면 안드로이드 앱을 받으세요.' : '구글 캘린더에 저장됩니다. 삼성 캘린더에 같은 구글 계정이 있으면 휴대폰에도 나타납니다. 휴대폰에 말일정 앱이 있으면 진짜 알람으로 울리고, 없으면 캘린더 알림이 옵니다.';
+$('note').textContent = PH ? '캘린더 알림은 하루 전에 옵니다. 삼성 시계 앱에 들어간 알람은 시계 앱이 울립니다. 일주일 안의 알람은 바로 들어가고, 그보다 먼 알람은 이 앱이 울립니다.' : PUB ? '일정은 이 휴대폰의 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저의 음성 인식이 합니다. 진짜 알람이 필요하면 안드로이드 앱을 받으세요.' : '구글 캘린더에 저장됩니다. 삼성 캘린더에 같은 구글 계정이 있으면 휴대폰에도 나타납니다. 휴대폰에 말일정 앱이 있으면 진짜 알람으로 울리고, 없으면 캘린더 알림이 옵니다.';
 window.onPerm = () => load();
 window.onOpen = () => { load(); if (S.auto && !live && !document.body.classList.contains('sets')) $('mic').click(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !PH) load(); });

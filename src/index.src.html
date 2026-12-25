@@ -5,46 +5,48 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!--WEB--><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet"><!--/WEB-->
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17110f);--ink:light-dark(#1d120d,#f8ece6);--dim:light-dark(#6b5a52,#b7a49b);--fld:light-dark(#ff6f43,#7c2c13);--on:light-dark(#1d0d06,#ffeee6);--soft:light-dark(#fff0ea,#2b1c16);--line:light-dark(#eadcd5,#3b2a23);--al:light-dark(#1f45d6,#9db2ff)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141110);--ink:light-dark(#1b1412,#f6eeea);--dim:light-dark(#75675f,#ab9c94);--or:light-dark(#ff6f43,#ff8259);--on:#1d0d06;--soft:light-dark(#f7f3f1,#221d1b);--line:light-dark(#ece5e1,#322a27);--al:light-dark(#c03c10,#ff9d7c);--up:light-dark(#fff,#1d1816)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",SamsungOne,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:8px 14px}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--al);outline-offset:2px}
-.in{width:100%;max-width:640px;margin:0 auto;padding-inline:16px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-header{background:var(--fld);color:var(--on);padding-block:14px 12px}
-.top{display:flex;align-items:flex-start;gap:8px}h1{font-size:30px;white-space:nowrap;line-height:1.1;margin:0;font-weight:700;flex:1}
-.top button,.wk button{background:none;color:inherit;border-radius:12px;padding:6px}.top button{padding:6px 10px;font-weight:500}
-#nx{margin:6px 0 10px}.wk{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr)) 28px;align-items:center;gap:2px}
-.wk .d{display:grid;justify-items:center;line-height:1.25;font-size:14px;min-height:58px;padding:5px 0}.wk b{font-size:18px}.wk .d i{width:6px;height:6px;border-radius:50%;background:transparent}.wk .d.has i{background:currentColor}
-.wk .d.on{background:var(--on);color:var(--fld)}.wk .d.now b{text-decoration:underline;text-underline-offset:3px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",SamsungOne,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:14px;background:var(--soft);padding:8px 16px;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:2px}svg{display:block}
+.in{width:100%;max-width:640px;margin:0 auto;padding-inline:20px}.dim{color:var(--dim);font-size:14px}.al{color:var(--al)}
+header{padding-block:16px 10px}.top{display:flex;align-items:center;gap:4px;min-height:44px}h1{font-size:28px;line-height:1.15;margin:0;font-weight:700;flex:1;white-space:nowrap}h1 span{font-weight:400;color:var(--dim);font-size:20px;margin-left:8px}
+.top button{background:none;padding:10px}#bt{color:var(--al)}#nx{margin:0 0 14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nx b{color:var(--ink);font-weight:500}
+.wk{display:grid;grid-template-columns:24px repeat(7,minmax(0,1fr)) 24px;align-items:center;margin-inline:-8px}.wk button{background:none;padding:0;color:var(--dim)}
+.wk .d{display:grid;justify-items:center;font-size:13px;gap:4px;padding:4px 0}.wk b{font-size:17px;font-weight:500;color:var(--ink);width:38px;height:38px;display:grid;place-items:center;border-radius:50%}.wk i{width:5px;height:5px;border-radius:50%}.wk .has i{background:var(--or)}
+.wk .now b{color:var(--al);font-weight:700}.wk .on b{background:var(--or);color:var(--on);font-weight:700}
+main{flex:1;overflow-y:auto;padding-block:6px 20px}ul{list-style:none;margin:0;padding:0}
+.e+.e{border-top:1px solid var(--line)}.e>button{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;width:100%;text-align:start;background:none;border-radius:0;padding:14px 0;font-weight:400}
+.e time{font-weight:500;display:block;line-height:1.4}.e strong{font-weight:500;font-size:17px;line-height:1.35;display:block;overflow-wrap:anywhere}.e small{color:var(--dim);font-size:14px;overflow-wrap:anywhere}.e .al{display:inline-flex;align-items:center;gap:5px;font-size:14px}.e .al svg{width:14px;height:14px}.past{opacity:.5}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 16px}.acts button{font-size:15px;padding:8px 14px}.acts [data-a=del],.acts [data-a=all]{color:var(--al)}
+.no{padding:26px 0 8px}.no p{margin:0 0 14px}.no .t{font-size:20px;font-weight:700;margin-bottom:2px}.ex{display:flex;flex-wrap:wrap;gap:8px}.ex button{font-weight:400;border-radius:22px}
+#set{display:none}.sets main,.sets .dock,.sets header{display:none}.sets #set{display:block;flex:1;overflow-y:auto;padding-block:20px}
+#set h2{font-size:28px;margin:0 0 12px}#set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}select{min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:6px 12px;max-width:56%}#set input{width:24px;height:24px;accent-color:var(--or)}#set button{margin:12px 6px 0 0}#ok{background:var(--ink);color:var(--bg)}
+.dock{background:var(--bg);padding-block:8px calc(14px + env(safe-area-inset-bottom,0px))}#hint{margin:0 0 8px;color:var(--dim);font-size:14px}#hint:empty{display:none}
+#cs{max-height:62vh;overflow-y:auto;margin-inline:-8px}#cs:has(.fm){max-height:76vh}
+.c{position:relative;background:var(--up);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:10px;animation:u .25s ease-out}@keyframes u{from{transform:translateY(16px);opacity:0}}
+.c p{margin:0}.c .w{font-size:21px;font-weight:700;line-height:1.3;padding-right:36px;overflow-wrap:anywhere}.c .said{color:var(--dim);font-size:15px;padding-right:40px;margin-bottom:10px}.c .ok{color:var(--al);font-size:14px;font-weight:500;margin-bottom:2px}
+.c dl{display:grid;grid-template-columns:40px minmax(0,1fr);gap:7px 12px;margin:12px 0 0}.c dt{color:var(--dim)}.c dd{margin:0;overflow-wrap:anywhere}.c .dim{margin-top:10px}
+.r{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.r button{flex:1 1 100%;text-align:start}.r .see{flex:1 1 40%;text-align:center;white-space:nowrap;padding-inline:8px}.r .go{background:var(--ink);color:var(--bg)}.r .see.go{background:var(--or);color:var(--on)}.r .txt{flex:0 1 auto;background:none;color:var(--dim);padding:6px 10px 6px 0;min-height:44px}.r .x{position:absolute;top:8px;right:8px;width:44px;flex:none;padding:12px;background:none;color:var(--dim);margin:0}
+.r .txt{order:2}.r .hf{flex:1 1 30%;text-align:center}
+.fm label{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;margin-top:8px;color:var(--dim)}.fm input{width:100%;min-height:46px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);padding:8px 14px;font-size:16px}
+form{display:flex;gap:12px;align-items:center;margin:0}#say{flex:1;min-height:56px;border:0;border-radius:28px;background:var(--soft);padding:10px 22px;font-size:17px}#say::placeholder{color:var(--dim)}
+#mic{width:68px;height:68px;border-radius:50%;background:var(--or);color:var(--on);display:grid;place-items:center;padding:0;flex:none;position:relative}#mic svg{width:30px;height:30px}
+#live{display:none;min-height:112px;padding:14px 0 18px}#live p{margin:0;font-size:26px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}#live small{color:var(--al);font-size:14px;font-weight:500}
+.live #live{display:block}.live #cs,.live #hint{display:none}.live #say{visibility:hidden}.live #mic::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--or);z-index:-1;animation:p 1.3s ease-out infinite}@keyframes p{to{transform:scale(1.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
-<header><div class="in"><div class="top"><h1 id="day"></h1><button id="bt">오늘</button><button id="bs">설정</button></div><p id="nx"></p><div class="wk" id="wk"></div></div></header>
-<style>
-main{flex:1;overflow-y:auto;padding-block:8px 16px}ul{list-style:none;margin:0;padding:0}
-.e{border-bottom:1px solid var(--line)}.e>button{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;width:100%;text-align:start;background:none;border-radius:0;padding:12px 0}
-.e time{font-weight:700;font-size:17px}.e small,.dim{color:var(--dim);font-size:14px}.e strong{font-weight:500;font-size:17px;display:block;overflow-wrap:anywhere}.al{color:var(--al);font-size:14px;font-weight:500}.past{opacity:.55}
-.acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px}.no{padding:28px 0 8px}.no p{margin:0 0 10px}.ex{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.ex button{text-align:start}
-#set{display:none}.sets main{display:none}.sets #set{display:block;flex:1;overflow-y:auto;padding-block:16px}.sets .dock{display:none}
-#set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;max-width:56%}#set input{width:24px;height:24px;accent-color:var(--al)}#set h2{font-size:22px;margin:0 0 6px}#set button{margin:16px 8px 0 0}
-</style>
+</head><body>
+<header><div class="in"><div class="top"><h1 id="day"></h1><button id="bt">오늘</button><button id="bs" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button></div><p id="nx"></p><div class="wk" id="wk"></div></div></header>
 <main><div class="in"><ul id="ls"></ul><div id="no" class="no"></div></div></main>
 <section id="set"><div class="in"><h2>설정</h2>
 <label><span id="ll">시계 앱 알람</span><select id="lead"><option value="-1">알람 없음</option><option value="0">정각에</option><option value="10">10분 전</option><option value="30">30분 전</option><option value="60">1시간 전</option></select></label>
 <label class="app">일정을 넣을 캘린더<select id="cal"></select></label>
 <label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label>
 <p class="dim" id="note"></p><button id="ok">닫기</button><button class="app" id="clk">시계 앱 열기</button><button class="app" id="pm">권한 확인</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
-<style>
-.dock{border-top:1px solid var(--line);background:var(--bg);padding-block:10px calc(12px + env(safe-area-inset-bottom,0px))}
-#cs{max-height:46vh;overflow-y:auto}.c{background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:10px}.c dl{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 10px;margin:6px 0 0}.c dt{color:var(--dim)}.c dd{margin:0;overflow-wrap:anywhere}.c p{margin:0}#cs:has(.fm){max-height:74vh}.fm label{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;margin-top:8px;color:var(--dim)}.fm input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px 12px;font-size:16px}.c .w{font-size:19px;font-weight:700;line-height:1.3}.c .r{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.c button{background:var(--bg);border:1px solid var(--line)}.c button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-form{display:flex;gap:10px;align-items:center;margin:0}#say{flex:1;min-height:52px;border:1px solid var(--line);border-radius:26px;background:var(--bg);padding:10px 18px;font-size:17px}
-#mic{width:64px;height:64px;border-radius:50%;background:var(--fld);color:var(--on);display:grid;place-items:center;padding:0;flex:none}#mic svg{width:30px;height:30px}#mic.on{background:var(--al);color:var(--bg);animation:p 1.2s infinite}@keyframes p{50%{transform:scale(1.08)}}
-#hint{margin:0 0 8px;color:var(--dim);font-size:14px}#hint:empty{display:none}
-</style>
-<div class="dock"><div class="in"><div id="cs" aria-live="polite"></div><p id="hint"></p><form id="f"><input id="say" autocomplete="off" enterkeyhint="done" aria-label="일정 말하기" placeholder="내일 두 시에 미팅 있어"><button type="button" id="mic" aria-label="말하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></form></div></div>
+<div class="dock"><div class="in"><div id="cs" aria-live="polite"></div><div id="live"><small>듣고 있어요</small><p id="lt"></p></div><p id="hint"></p><form id="f"><input id="say" autocomplete="off" enterkeyhint="done" aria-label="일정 말하기" placeholder="내일 두 시에 미팅 있어"><button type="button" id="mic" aria-label="말하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></form></div></div>
 <script>/*CORE*/</script>
 <script>{
 const $ = i => document.getElementById(i), { MIN, DAY, WD, day0, addD, mon } = Malil, esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -57,7 +59,7 @@ const leadT = n => n === 0 ? '정각' : n % 1440 === 0 ? n / 1440 + '일 전' : 
 const tag = (n, k) => n == null ? '' : `[${k ? '시계 ' : ''}알람 ${n}분 전]`, untag = s => { const m = /\[(?:시계 )?알람 (\d+)분 전\]/.exec(s || ''); return m ? +m[1] : null; }, memoOf = s => String(s || '').replace(/\s*\[(?:시계 )?알람 \d+분 전\]/, '').trim(), withTag = (m, t) => [m, t].filter(Boolean).join('\n'), inClock = e => /\[시계 알람/.test(e.desc || '');
 // 캘린더 알림은 하루 전. 종일 일정은 전날 오전 9시, 하루가 안 남은 일정은 시작 전 알림으로 바꾼다
 const remOf = e => e.allDay ? (e.start - Date.now() > 900 * MIN ? 900 : null) : e.start - Date.now() > DAY ? 1440 : e.quiet ? null : e.alarm ?? 30;
-const remT = e => { const r = remOf(e); return r == null ? '' : r === 900 ? '전날 오전 9:00' : r === 1440 ? `하루 전 (${md(e.start - DAY)} ${hm(e.start)})` : leadT(r); };
+const remT = e => { const r = remOf(e); return r == null ? '' : r === 900 ? '전날 오전 9:00' : r === 1440 ? `하루 전 (${new Date(e.start - DAY).getDate()}일 ${hm(e.start)})` : leadT(r); };
 let S = { lead: 30, auto: true }; try { S = { ...S, ...JSON.parse(localStorage.getItem('malil') || '{}') }; } catch { }
 const save = () => { try { localStorage.setItem('malil', JSON.stringify(S)); } catch { } };
 
@@ -130,18 +132,19 @@ async function load() {
 const on = d => { const a = +day0(d), b = +addD(day0(d), 1); return wk.filter(e => e.start < b && (e.end > a || e.start >= a)); };
 function head() {
   const t = day0(new Date()), a = mon(sel);
-  $('day').textContent = `${sel.getMonth() + 1}월 ${sel.getDate()}일 (${WD[sel.getDay()]})`;
+  $('day').textContent = `${sel.getMonth() + 1}월 ${sel.getDate()}일`; $('day').insertAdjacentHTML('beforeend', `<span>${WD[sel.getDay()]}요일</span>`); $('bt').hidden = +sel === +t;
   const nx = wk.find(e => !e.allDay && e.start > Date.now());
   const g = nx && Math.round((nx.start - Date.now()) / MIN);
-  $('nx').textContent = nx ? `다음은 ${+day0(nx.start) === +t ? '' : +day0(nx.start) === +addD(t, 1) ? '내일 ' : md(nx.start) + ' '}${hm(nx.start)} ${nx.title}${g < 60 ? `, ${g}분 뒤` : g < 1440 ? `, ${Math.floor(g / 60)}시간 뒤` : ''}` : '말만 하면 일정과 알람을 넣어 드려요.';
+  $('nx').innerHTML = nx ? `${g < 60 ? `${g}분 뒤` : +day0(nx.start) === +t ? '오늘' : +day0(nx.start) === +addD(t, 1) ? '내일' : md(nx.start)} ${hm(nx.start)} <b>${esc(nx.title)}</b>` : '다가오는 일정이 없어요';
   $('wk').innerHTML = '<button data-w="-7" aria-label="지난주">‹</button>' + [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addD(a, i); return `<button class="d ${+d === +sel ? 'on' : ''} ${+d === +t ? 'now' : ''} ${on(d).length ? 'has' : ''}" data-d="${+d}" aria-label="${md(d)}">${WD[d.getDay()]}<b>${d.getDate()}</b><i></i></button>`; }).join('') + '<button data-w="7" aria-label="다음 주">›</button>';
 }
 const EX = ['내일 두 시에 치과', '아침 일곱 시에 깨워줘', '매주 목요일 9시에 운동', '내일 일정 뭐야?', '치과 한 시간 미뤄줘'];
+const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M4 4L2 6M20 4l2 2"/></svg>';
 function list() {
   const L = on(sel);
-  $('ls').innerHTML = L.map(e => `<li class="e ${e.end < Date.now() ? 'past' : ''}"><button data-e="${esc(e.id)}|${e.start}"><span><time>${e.allDay ? '종일' : hm(e.start)}</time>${e.allDay ? '' : `<br><small>${hm(e.end)}</small>`}</span><span><strong>${esc(e.title)}</strong>${e.loc ? `<small>${esc(e.loc)}</small><br>` : ''}${memoOf(e.desc) ? `<small>${esc(memoOf(e.desc).slice(0, 80))}</small><br>` : ''}${e.alarm != null && !e.allDay && !PUB ? `<span class="al">${inClock(e) ? '시계 앱 알람' : '알람'} ${hm(e.start - e.alarm * MIN)}</span>` : ''}${e.rec ? ' <small>반복</small>' : ''}</span></button>${openId === e.id + '|' + e.start ? `<div class="acts"><button data-a="txt">내용 고치기</button>${e.allDay ? '' : '<button data-a="hour">1시간 뒤로</button>'}<button data-a="day">하루 뒤로</button><button data-a="del">${e.rec ? '이번만 삭제' : '삭제'}</button>${e.rec ? '<button data-a="all">반복 전체 삭제</button>' : ''}${PUB ? '<button data-a="goo">구글 캘린더로</button><button data-a="ics">다른 캘린더로</button>' : ''}</div>` : ''}</li>`).join('');
+  $('ls').innerHTML = L.map(e => `<li class="e ${e.end < Date.now() ? 'past' : ''}"><button data-e="${esc(e.id)}|${e.start}"><span><time>${e.allDay ? '하루 종일' : hm(e.start)}</time>${e.allDay ? '' : `<small>${hm(e.end)}</small>`}</span><span><strong>${esc(e.title)}</strong>${[e.loc, memoOf(e.desc).slice(0, 80), e.rec && '반복'].filter(Boolean).length ? `<small>${[e.loc, memoOf(e.desc).slice(0, 80), e.rec && '반복'].filter(Boolean).map(esc).join(' · ')}</small><br>` : ''}${e.alarm != null && !e.allDay && !PUB ? `<span class="al">${BELL}${hm(e.start - e.alarm * MIN)}${inClock(e) ? '' : ' (말일정)'}</span>` : ''}</span></button>${openId === e.id + '|' + e.start ? `<div class="acts"><button data-a="txt">내용 고치기</button>${e.allDay ? '' : '<button data-a="hour">1시간 뒤로</button>'}<button data-a="day">하루 뒤로</button><button data-a="del">${e.rec ? '이번만 삭제' : '삭제'}</button>${e.rec ? '<button data-a="all">반복 전체 삭제</button>' : ''}${PUB ? '<button data-a="goo">구글 캘린더로</button><button data-a="ics">다른 캘린더로</button>' : ''}</div>` : ''}</li>`).join('');
   const er = $('no').dataset.err;
-  $('no').innerHTML = er ? `<p>${esc(er)}</p><button id="re">다시 불러오기</button>` : L.length ? '' : `<p>이날은 일정이 없습니다. 이렇게 말해 보세요.</p><div class="ex">${EX.map(x => `<button data-x="${x}">${x}</button>`).join('')}</div>`;
+  $('no').innerHTML = er ? `<p>${esc(er)}</p><button id="re">다시 불러오기</button>` : L.length ? '' : `<p class="t">비어 있는 날이에요</p><p class="dim">마이크를 누르고 이렇게 말해 보세요</p><div class="ex">${EX.map(x => `<button data-x="${x}">${x}</button>`).join('')}</div>`;
   if (er) $('re').onclick = load;
 }
 const find = k => wk.find(e => e.id + '|' + e.start === k);
@@ -159,14 +162,14 @@ const hint = s => $('hint').textContent = s || '';
 // 결과 카드
 function card(html, acts = []) {
   const c = document.createElement('div'); c.className = 'c'; c.innerHTML = html;
-  if (acts.length) { const r = document.createElement('div'); r.className = 'r'; for (const [t, f, go] of acts) { const b = document.createElement('button'); b.textContent = t; if (go) b.className = 'go'; b.onclick = async () => { const keep = /넣기$|받기$|보기$/.test(t); if (!keep) r.querySelectorAll('button').forEach(x => x.disabled = true); try { await f(c); } catch (x) { card(`<p>${esc(why(x))}</p>`); c.remove(); } }; r.append(b); } c.append(r); }
+  if (acts.length) { const r = document.createElement('div'); r.className = 'r'; for (const [t, f, go] of acts) { const b = document.createElement('button'); b.textContent = t; b.className = (go ? 'go ' : '') + (t === '확인' ? 'x' : /(보기|넣기|받기)$/.test(t) ? 'see' : /^(되돌리기|내용 고치기|취소|오.으로 바꾸기|Claude로)/.test(t) ? 'txt' : /^(저장|오늘|내일|모레)$/.test(t) ? 'hf' : ''); if (t === '확인') { b.setAttribute('aria-label', '닫기'); b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>'; } b.onclick = async () => { const keep = /넣기$|받기$|보기$/.test(t); if (!keep) r.querySelectorAll('button').forEach(x => x.disabled = true); try { await f(c); } catch (x) { card(`<p>${esc(why(x))}</p>`); c.remove(); } }; r.append(b); } c.append(r); }
   $('cs').prepend(c); while ($('cs').children.length > 4) $('cs').lastChild.remove(); $('cs').scrollTop = 0; return c;
 }
 const close = ['확인', c => c.remove()];
 const go = d => { sel = day0(new Date(d)); openId = null; return load(); };
 async function move(v, s, len) {
   try {
-    const n = +s + (len ? len * MIN : v.end - v.start); await P.move(v, s, n); const old = PH && inClock(v), at = +s - (v.alarm || 0) * MIN; let put = false;
+    const n = +s + (len ? len * MIN : v.end - v.start); await P.move(v, s, n); if (PH) PH.prime(+s); const old = PH && inClock(v), at = +s - (v.alarm || 0) * MIN; let put = false;
     if (PH && v.alarm != null && !v.allDay && !v.rec) { put = toClock(at, v.title); v.desc = withTag(memoOf(v.desc), tag(v.alarm, put)); await P.text(v, v.title, v.desc); }
     await go(s);
     card(`<p>옮겼어요</p><p class="w">${esc(span({ ...v, start: +s, end: n }))}</p><p>${esc(v.title)}</p>${put ? `<p class="al">시계 앱에 ${hm(at)} 알람을 새로 넣었어요</p>` : ''}${old ? OLD : ''}`, [close, ...(old || put ? [CLK] : []), ...(v.rec ? [] : [['되돌리기', async c => { await P.move({ ...v, start: +s }, v.start, v.end); c.remove(); go(v.start); }]])]);
@@ -211,10 +214,10 @@ async function addEv(c, text) {
   if (week) PH.cleanup(at, c.title);
   e.desc = withTag(c.memo, tag(lead, clk));
   const when = esc(c.rec ? { DAILY: '매일', MONTHLY: `매달 ${c.rec.md}일` }[c.rec.f] || c.rec.days.map(x => WD[x]).join('·') + '요일마다' : span(e)) + (c.rec && !e.allDay ? ' ' + hm(e.start) : '');
-  const form = x => `${c.src ? `<p class="dim">들은 말: ${esc(c.src)}</p>` : ''}<p class="w">${esc(e.title)}</p><dl><dt>일시</dt><dd>${when}${!e.allDay && !isA ? '~' + hm(e.end) : ''}</dd>${e.loc ? `<dt>장소</dt><dd>${esc(e.loc)}</dd>` : ''}${c.memo ? `<dt>메모</dt><dd>${esc(c.memo)}</dd>` : ''}${x.filter(y => y[1]).map(y => `<dt>${y[0]}</dt><dd>${y[1]}</dd>`).join('')}</dl>`;
-  const wk1 = week ? `<p class="dim">시계 앱은 날짜를 못 받아 "매주 ${WD[days[0]]}요일"로 들어갔어요. 울린 뒤에 끄라고 알려 드릴게요.</p>` : '';
+  const form = x => `${c.src ? `<p class="said">“${esc(c.src)}”</p>` : ''}<p class="w">${esc(e.title)}</p><dl><dt>일시</dt><dd>${when}${!e.allDay && !isA ? '~' + hm(e.end) : ''}</dd>${e.loc ? `<dt>장소</dt><dd>${esc(e.loc)}</dd>` : ''}${c.memo ? `<dt>메모</dt><dd>${esc(c.memo)}</dd>` : ''}${x.filter(y => y[1]).map(y => `<dt>${y[0]}</dt><dd>${y[1]}</dd>`).join('')}</dl>`;
+  const wk1 = week ? `<p class="dim">시계 앱에는 매주 ${WD[days[0]]}요일 알람으로 들어갔어요. 울린 뒤에 끄라고 알려 드릴게요.</p>` : '';
   if (isA && clk && /^(기상|알람)$/.test(c.title)) return card(`<p>삼성 시계 앱에 넣었어요</p><p class="w">${when}</p><p>${esc(c.title)}</p>${wk1}`, [close, CLK]);
-  e.id = await P.add(e); await go(e.start);
+  e.id = await P.add(e); if (PH) PH.prime(e.start); await go(e.start);
   if (!e.id) e.id = wk.find(x => x.title === e.title && x.start === e.start)?.id;
   const acts = [close];
   if (c.guess && !e.rec) { const h = new Date(e.start).getHours(), d = (h < 12 ? 12 : -12) * 60 * MIN; acts.push([h < 12 ? '오후로 바꾸기' : '오전으로 바꾸기', async k => { k.remove(); await move({ ...e }, e.start + d); }]); }
@@ -224,8 +227,9 @@ async function addEv(c, text) {
   if (PH) {
     if (clk) acts.push(CLK);
     acts.push(['내용 고치기', k => { k.remove(); rename(e); }]);
-    acts.splice(1, 0, ['캘린더에서 보기', () => PH.openEvent(String(e.id), e.start, e.end)]);
-    return card(form([['알림', remT(e) && `캘린더 ${remT(e)}`], ['알람', lead == null ? '' : `<span class="al">${clk ? '삼성 시계 앱' : '말일정 앱'} ${hm(at)}${lead ? ` (${leadT(lead)})` : ''}</span>`]]) + wk1, acts);
+    acts.splice(1, 0, ['캘린더에서 보기', () => PH.openEvent(String(e.id), e.start, e.end), 1]);
+    acts.sort((x, y) => /보기$/.test(y[0]) - /보기$/.test(x[0]));
+    return card(form([['알림', remT(e) && `캘린더 ${remT(e)}`], ['알람', lead == null ? '' : `<span class="al">${clk ? '시계 앱' : '말일정 앱'} ${hm(at)}${lead ? ` (${leadT(lead)})` : ''}</span>`]]) + wk1, acts);
   }
   card(form([['알림', remT(e)]]) + (PUB && isA ? '<p class="al">웹에서는 알람을 울릴 수 없어요. 캘린더에 넣거나 앱을 쓰세요.</p>' : ''), acts);
 }
@@ -270,7 +274,7 @@ $('f').onsubmit = e => { e.preventDefault(); const v = $('say').value; $('say').
 
 // 마이크
 let live = false, dict, buf = '', tm;
-const lit = v => { live = v; $('mic').classList.toggle('on', v); $('mic').setAttribute('aria-label', v ? '그만 듣기' : '말하기'); };
+let echo; const lit = v => { live = v; clearInterval(echo); if (v) { $('say').value = ''; const f = () => { $('lt').textContent = $('say').value || '말씀하세요'; }; f(); echo = setInterval(f, 100); } document.body.classList.toggle('live', v); $('mic').setAttribute('aria-label', v ? '그만 듣기' : '말하기'); };
 window.onSay = (k, t) => { if (k === 'part') $('say').value = t; else if (k === 'done') { lit(false); hint(); run(t); } else { const was = live; lit(false); if (t === 'none' && !was) return; if (t === 'none') handoff(); hint({ perm: '마이크 권한을 허용하면 말로 넣을 수 있습니다.', none: '잘 못 들었어요. 다시 누르고 말해 주세요.' }[t] || '음성 인식을 쓸 수 없습니다. 자판의 마이크로 말해 주세요.'); } };
 const SR = PUB && (window.SpeechRecognition || window.webkitSpeechRecognition);
 if (SR) {
@@ -299,8 +303,8 @@ if (!PH && !PUB && window.claude?.use) window.claude.use('dictation').then(d => 
   d.onState(({ state }) => { if (state === 'listening') lit(true); else if (state === 'idle' && live) { lit(false); hint(); const t = buf || $('say').value; buf = ''; run(t); } });
 });
 if ($('mic').type !== 'submit') $('mic').onclick = () => {
-  if (PH) { if (live) return PH.hush(); lit(true); hint('듣고 있어요.'); return PH.listen(); }
-  if (dict) { if (live) return dict.stop(); buf = ''; $('say').value = ''; hint('듣고 있어요. 말이 끝나면 알아서 넣습니다.'); dict.start().catch(x => { lit(false); if (x?.code !== 'stopped') hint({ not_granted: '마이크가 막혀 있습니다. 주소창 왼쪽 아이콘을 눌러 마이크를 허용해 주세요.', dismissed: '마이크 사용을 허용해야 들을 수 있습니다. 다시 눌러 허용해 주세요.', rate_limited: '지금은 마이크가 바쁩니다. 잠시 뒤 다시 눌러 주세요.' }[x?.code] || '마이크를 쓸 수 없습니다. 글자 칸을 누르고 자판의 마이크로 말해 주세요.'); }); return; }
+  if (PH) { if (live) return PH.hush(); lit(true); hint(''); return PH.listen(); }
+  if (dict) { if (live) return dict.stop(); buf = ''; $('say').value = ''; hint(''); dict.start().catch(x => { lit(false); if (x?.code !== 'stopped') hint({ not_granted: '마이크가 막혀 있습니다. 주소창 왼쪽 아이콘을 눌러 마이크를 허용해 주세요.', dismissed: '마이크 사용을 허용해야 들을 수 있습니다. 다시 눌러 허용해 주세요.', rate_limited: '지금은 마이크가 바쁩니다. 잠시 뒤 다시 눌러 주세요.' }[x?.code] || '마이크를 쓸 수 없습니다. 글자 칸을 누르고 자판의 마이크로 말해 주세요.'); }); return; }
   $('say').focus(); hint('자판에 있는 마이크를 누르고 말한 뒤 확인을 누르세요.');
 };
 

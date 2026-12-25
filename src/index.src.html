@@ -39,7 +39,7 @@ main{flex:1;overflow-y:auto;padding-block:8px 16px}ul{list-style:none;margin:0;p
 <p class="dim" id="note"></p><button id="ok">닫기</button><button class="app" id="clk">시계 앱 열기</button><button class="app" id="pm">권한 확인</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
 <style>
 .dock{border-top:1px solid var(--line);background:var(--bg);padding-block:10px calc(12px + env(safe-area-inset-bottom,0px))}
-#cs{max-height:46vh;overflow-y:auto}.c{background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:10px}.c dl{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 10px;margin:6px 0 0}.c dt{color:var(--dim)}.c dd{margin:0;overflow-wrap:anywhere}.c p{margin:0}.nm{width:100%;min-height:48px;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:17px}.c .w{font-size:19px;font-weight:700;line-height:1.3}.c .r{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.c button{background:var(--bg);border:1px solid var(--line)}.c button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#cs{max-height:46vh;overflow-y:auto}.c{background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:10px}.c dl{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 10px;margin:6px 0 0}.c dt{color:var(--dim)}.c dd{margin:0;overflow-wrap:anywhere}.c p{margin:0}#cs:has(.fm){max-height:74vh}.fm label{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;margin-top:8px;color:var(--dim)}.fm input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px 12px;font-size:16px}.c .w{font-size:19px;font-weight:700;line-height:1.3}.c .r{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.c button{background:var(--bg);border:1px solid var(--line)}.c button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 form{display:flex;gap:10px;align-items:center;margin:0}#say{flex:1;min-height:52px;border:1px solid var(--line);border-radius:26px;background:var(--bg);padding:10px 18px;font-size:17px}
 #mic{width:64px;height:64px;border-radius:50%;background:var(--fld);color:var(--on);display:grid;place-items:center;padding:0;flex:none}#mic svg{width:30px;height:30px}#mic.on{background:var(--al);color:var(--bg);animation:p 1.2s infinite}@keyframes p{50%{transform:scale(1.08)}}
 #hint{margin:0 0 8px;color:var(--dim);font-size:14px}#hint:empty{display:none}
@@ -82,7 +82,7 @@ const LP = {
     }
     return out;
   },
-  text: async (e, title) => LS.set(LS.get().map(x => x.id === e.id ? { ...x, title } : x)),
+  text: async (e, title, desc, loc = e.loc) => LS.set(LS.get().map(x => x.id === e.id ? { ...x, title, desc: memoOf(desc), loc: loc || '' } : x)),
   add: async e => { const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); LS.set([...LS.get(), { id, title: e.title, loc: e.loc || '', start: +e.start, end: +e.end, allDay: !!e.allDay, rrule: e.rrule || '', alarm: e.alarm ?? null, desc: memoOf(e.desc) }]); return id; },
   move: async (e, s, n) => { if (e.rec) { await LP.del(e); await LP.add({ ...e, start: s, end: n, rrule: '' }); } else LS.set(LS.get().map(x => x.id === e.id ? { ...x, start: +s, end: +n } : x)); },
   del: async (e, all) => LS.set(e.rec && !all ? LS.get().map(x => x.id === e.id ? { ...x, skip: [...(x.skip || []), +e.start] } : x) : LS.get().filter(x => x.id !== e.id))
@@ -97,7 +97,7 @@ const toFile = e => {
 const P = PUB ? LP : PH ? {
   list: async (a, b) => jr(PH.list(+a, +b)).map(e => ({ ...e, alarm: untag(e.desc) })),
   add: async e => jr(PH.add(JSON.stringify({ title: e.title, loc: e.loc || '', start: +e.start, end: +e.end, allDay: !!e.allDay, rrule: e.rrule || '', desc: e.desc || tag(e.alarm), alarm: e.quiet ? -1 : e.alarm ?? -1 }))).id,
-  text: async (e, title, desc) => jr(PH.text(String(e.id), title, desc)),
+  text: async (e, title, desc, loc = e.loc) => jr(PH.text(String(e.id), title, desc, loc || '')),
   move: async (e, s, n) => jr(PH.move(String(e.id), +e.start, !!e.rec, +s, +n)),
   del: async (e, all) => jr(PH.del(String(e.id), +e.start, !!e.rec && !all))
 } : {
@@ -112,7 +112,7 @@ const P = PUB ? LP : PH ? {
     return r?.id ?? r?.event?.id ?? null;
   },
   move: (e, s, n) => call('update_event', { eventId: e.id, startTime: iso(s), endTime: iso(n), notificationLevel: 'EXTERNAL_ONLY', ...(e.allDay ? { allDay: true } : {}) }),
-  text: (e, title) => call('update_event', { eventId: e.id, summary: title, notificationLevel: 'EXTERNAL_ONLY' }),
+  text: (e, title, desc, loc = e.loc) => call('update_event', { eventId: e.id, summary: title, description: desc || '', location: loc || '', notificationLevel: 'EXTERNAL_ONLY' }),
   del: (e, all) => call('delete_event', { eventId: all && e.series ? e.series : e.id, notificationLevel: 'EXTERNAL_ONLY' })
 };
 const why = x => (x instanceof Error && !x.code && console.error(x), { none: '구글 캘린더에 연결되지 않았습니다. Claude 설정의 커넥터에서 Google Calendar를 연결한 뒤 다시 여세요.', server_not_connected: '구글 캘린더 커넥터가 꺼져 있습니다. Claude 설정에서 연결해 주세요.', not_granted: '캘린더 사용을 허용해야 등록할 수 있습니다. 화면을 다시 열어 허용해 주세요.', perm: '캘린더 권한이 꺼져 있습니다. 설정의 "권한 확인"을 눌러 허용해 주세요.', nocal: '휴대폰에 일정을 넣을 캘린더가 없습니다. 삼성 캘린더에 구글 계정을 추가해 주세요.' }[x?.code] || '캘린더에 연결하지 못했습니다. 잠시 뒤 다시 해보세요.');
@@ -163,8 +163,10 @@ const close = ['확인', c => c.remove()];
 const go = d => { sel = day0(new Date(d)); openId = null; return load(); };
 async function move(v, s, len) {
   try {
-    const n = +s + (len ? len * MIN : v.end - v.start); await P.move(v, s, n); const old = PH && inClock(v); if (old) { v.desc = v.desc.replace('[시계 알람 ', '[알람 '); await P.text(v, v.title, v.desc); } await go(s);
-    card(`<p>옮겼어요</p><p class="w">${esc(span({ ...v, start: +s, end: n }))}</p><p>${esc(v.title)}</p>${old ? OLD : ''}`, [close, ...(old ? [CLK] : []), ...(v.rec ? [] : [['되돌리기', async c => { await P.move({ ...v, start: +s }, v.start, v.end); c.remove(); go(v.start); }]])]);
+    const n = +s + (len ? len * MIN : v.end - v.start); await P.move(v, s, n); const old = PH && inClock(v), at = +s - (v.alarm || 0) * MIN; let put = false;
+    if (PH && v.alarm != null && !v.allDay && !v.rec) { put = toClock(at, v.title); v.desc = withTag(memoOf(v.desc), tag(v.alarm, put)); await P.text(v, v.title, v.desc); }
+    await go(s);
+    card(`<p>옮겼어요</p><p class="w">${esc(span({ ...v, start: +s, end: n }))}</p><p>${esc(v.title)}</p>${put ? `<p class="al">시계 앱에 ${hm(at)} 알람을 새로 넣었어요</p>` : ''}${old ? OLD : ''}`, [close, ...(old || put ? [CLK] : []), ...(v.rec ? [] : [['되돌리기', async c => { await P.move({ ...v, start: +s }, v.start, v.end); c.remove(); go(v.start); }]])]);
   } catch (x) { card(`<p>${esc(why(x))}</p>`, [close]); }
 }
 async function remove(v, all) {
@@ -173,12 +175,25 @@ async function remove(v, all) {
     card(`<p>지웠어요</p><p class="w">${esc(v.title)}</p><p>${esc(all ? '반복 전체' : span(v))}</p>${PH && inClock(v) ? OLD : ''}`, [close, ...(PH && inClock(v) ? [CLK] : []), ...(v.rec ? [] : [['되돌리기', async c => { await P.add(v); c.remove(); load(); }]])]);
   } catch (x) { card(`<p>${esc(why(x))}</p>`, [close]); }
 }
-const OLD = '<p class="al">시계 앱에 넣은 알람은 그대로 있어요. 시계 앱에서 꺼 주세요.</p>', CLK = ['시계 앱에서 보기', () => PH.openClock()];
+const OLD = '<p class="al">전에 시계 앱에 넣은 알람은 남아 있어요. 시계 앱에서 꺼 주세요.</p>', CLK = ['시계 앱에서 보기', () => PH.openClock()];
 function rename(v) {
-  const c = card(`<p>내용 고치기</p><input class="nm" value="${esc(v.title)}" aria-label="내용">`, [['저장', async k => { const t = k.querySelector('input').value.trim(); if (t) { await P.text(v, t, v.desc || ''); v.title = t; } k.remove(); load(); }, 1], ['취소', k => k.remove()]]);
-  c.querySelector('input').focus(); c.querySelector('input').select();
+  const d = iso(v.start), f = (l, k, t, x) => `<label>${l}<input name="${k}" type="${t}" value="${esc(x)}"></label>`;
+  const c = card(`<p class="w">내용 고치기</p><div class="fm">${f('제목', 'title', 'text', v.title)}${v.rec ? '' : f('날짜', 'day', 'date', d.slice(0, 10))}${v.rec || v.allDay ? '' : f('시작', 'a', 'time', d.slice(11, 16)) + f('종료', 'b', 'time', iso(v.end).slice(11, 16))}${f('장소', 'loc', 'text', v.loc || '')}${f('메모', 'memo', 'text', memoOf(v.desc))}</div>`, [['저장', async k => {
+    const g = n => k.querySelector(`[name=${n}]`)?.value.trim(), t = g('title') || v.title, tg = tag(v.alarm, inClock(v));
+    v.desc = withTag(g('memo'), tg); v.loc = g('loc'); await P.text(v, t, v.desc, v.loc); v.title = t; k.remove();
+    if (!v.rec && g('day')) {
+      const s = +new Date(g('day') + 'T' + (g('a') || '00:00')); let n = v.allDay ? s + (v.end - v.start) : +new Date(g('day') + 'T' + (g('b') || g('a'))); if (n <= s) n += DAY;
+      if (s && (s !== v.start || n !== v.end)) { if (s !== v.start) return move(v, s, (n - s) / MIN); await P.move(v, s, n); }
+    }
+    await load(); card(`<p>고쳤어요</p><p class="w">${esc(t)}</p>`, [close]);
+  }, 1], ['취소', k => k.remove()]]);
 }
 const setClock = (at, title, days) => { const d = new Date(at); return PH.clock(d.getHours(), d.getMinutes(), title, JSON.stringify(days)); };
+// 시계 앱은 날짜를 받지 않는다. 24시간 안은 그대로, 일주일 안은 그 요일로 넣고 울린 뒤에 끄라고 알린다
+function toClock(at, title) {
+  const gap = at - Date.now(); if (gap <= 0 || gap >= 6.9 * DAY) return false;
+  const ok = setClock(at, title, gap < DAY ? [] : [new Date(at).getDay()]); if (ok && gap >= DAY) PH.cleanup(at, title); return ok;
+}
 async function addEv(c, text) {
   const isA = c.type === 'alarm'; let lead = c.allDay ? null : isA ? 0 : c.lead ?? (S.lead >= 0 ? S.lead : c.alarm ? 0 : null);
   if (lead > 0 && c.start > Date.now() && c.start - lead * MIN <= Date.now()) lead = 0;
@@ -187,14 +202,13 @@ async function addEv(c, text) {
     return card(`<p class="w">오전인가요, 오후인가요?</p><p>${esc(c.title)}</p>`, two.map(t => [`${md(t)} ${hm(t)}`, async k => { k.remove(); await addEv({ ...c, start: new Date(t), end: new Date(t + 60 * MIN), guess: false }, text); }, 1]));
   }
   const e = { title: c.title, loc: c.loc, start: +c.start, end: isA ? +c.start + 5 * MIN : +c.end, allDay: c.allDay, rrule: c.rrule || (c.rec ? Malil.rrule(c.rec) : ''), alarm: lead, quiet: isA, rec: !!(c.rec || c.rrule) };
-  // 삼성 시계 앱은 날짜를 받지 않는다. 24시간 안은 그대로, 일주일 안의 알람은 그 요일로 넣는다
   const at = e.start - (lead || 0) * MIN, gap = at - Date.now(), one = !e.rec;
-  const days = !PH || lead == null || gap <= 0 ? null : c.rec?.days && isA ? c.rec.days : !one ? null : gap < DAY ? [] : isA && gap < 6.9 * DAY ? [new Date(at).getDay()] : null;
+  const days = !PH || lead == null || gap <= 0 ? null : c.rec?.days && isA ? c.rec.days : !one ? null : gap < DAY ? [] : gap < 6.9 * DAY ? [new Date(at).getDay()] : null;
   const clk = !!days && setClock(at, c.title, days), week = clk && one && days.length > 0;
   if (week) PH.cleanup(at, c.title);
   e.desc = withTag(c.memo, tag(lead, clk));
   const when = esc(c.rec ? { DAILY: '매일', MONTHLY: `매달 ${c.rec.md}일` }[c.rec.f] || c.rec.days.map(x => WD[x]).join('·') + '요일마다' : span(e)) + (c.rec && !e.allDay ? ' ' + hm(e.start) : '');
-  const form = x => `<p class="w">${esc(e.title)}</p><dl><dt>일시</dt><dd>${when}${!e.allDay && !isA ? '~' + hm(e.end) : ''}</dd>${e.loc ? `<dt>장소</dt><dd>${esc(e.loc)}</dd>` : ''}${c.memo ? `<dt>메모</dt><dd>${esc(c.memo)}</dd>` : ''}${x.filter(y => y[1]).map(y => `<dt>${y[0]}</dt><dd>${y[1]}</dd>`).join('')}</dl>`;
+  const form = x => `${c.src ? `<p class="dim">들은 말: ${esc(c.src)}</p>` : ''}<p class="w">${esc(e.title)}</p><dl><dt>일시</dt><dd>${when}${!e.allDay && !isA ? '~' + hm(e.end) : ''}</dd>${e.loc ? `<dt>장소</dt><dd>${esc(e.loc)}</dd>` : ''}${c.memo ? `<dt>메모</dt><dd>${esc(c.memo)}</dd>` : ''}${x.filter(y => y[1]).map(y => `<dt>${y[0]}</dt><dd>${y[1]}</dd>`).join('')}</dl>`;
   const wk1 = week ? `<p class="dim">시계 앱은 날짜를 못 받아 "매주 ${WD[days[0]]}요일"로 들어갔어요. 울린 뒤에 끄라고 알려 드릴게요.</p>` : '';
   if (isA && clk && /^(기상|알람)$/.test(c.title)) return card(`<p>삼성 시계 앱에 넣었어요</p><p class="w">${when}</p><p>${esc(c.title)}</p>${wk1}`, [close, CLK]);
   e.id = await P.add(e); await go(e.start);
@@ -205,7 +219,7 @@ async function addEv(c, text) {
   if (PUB) { acts.push(['구글 캘린더에 넣기', () => toGoogle(e), 1], ['다른 캘린더에 넣기', () => toFile(e)]); if (isA && droid) acts.push(['알람 앱 받기', () => { location.href = 'malil.apk'; }]); }
   else if (!PH && text) acts.push(['Claude로 다시 해석', async k => { if (e.id) await P.del({ ...e, series: null }, true); k.remove(); await ai(text); }]);
   if (PH) {
-    if (clk) acts.push(CLK); else if (lead != null && one && gap > 0 && gap < 6.9 * DAY) acts.push(['시계 앱에도 넣기', async k => { if (!setClock(at, c.title, [new Date(at).getDay()])) return; PH.cleanup(at, c.title); e.desc = withTag(c.memo, tag(lead, 1)); await P.text(e, e.title, e.desc); k.remove(); load(); }]);
+    if (clk) acts.push(CLK);
     acts.push(['내용 고치기', k => { k.remove(); rename(e); }]);
     acts.splice(1, 0, ['캘린더에서 보기', () => PH.openEvent(String(e.id), e.start, e.end)]);
     return card(form([['알람', lead == null ? '' : `<span class="al">${clk ? '삼성 시계 앱' : '말일정 앱'} ${hm(at)}${lead ? ` (${leadT(lead)})` : ''}</span>`]]) + wk1, acts);
@@ -295,7 +309,7 @@ $('lead').onchange = e => { S.lead = +e.target.value; save(); }; $('auto').oncha
 $('bs').onclick = () => { document.body.classList.add('sets'); if (PH) { const c = JSON.parse(PH.cals()); $('cal').innerHTML = c.map(x => `<option value="${esc(x.id)}" ${x.on ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option>없음</option>'; } };
 $('ok').onclick = () => document.body.classList.remove('sets');
 $('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('clk').onclick = () => PH.openClock(); $('pm').onclick = () => PH.ask();
-$('note').textContent = PH ? '삼성 시계 앱에 들어간 알람은 시계 앱이 울립니다. 24시간 안의 알람은 바로, 그보다 먼 일정 알람은 때가 되어 앱을 열면 시계 앱으로 옮깁니다. 옮기기 전에는 이 앱이 울립니다.' : PUB ? '일정은 이 휴대폰의 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저의 음성 인식이 합니다. 진짜 알람이 필요하면 안드로이드 앱을 받으세요.' : '구글 캘린더에 저장됩니다. 삼성 캘린더에 같은 구글 계정이 있으면 휴대폰에도 나타납니다. 휴대폰에 말일정 앱이 있으면 진짜 알람으로 울리고, 없으면 캘린더 알림이 옵니다.';
+$('note').textContent = PH ? '삼성 시계 앱에 들어간 알람은 시계 앱이 울립니다. 일주일 안의 알람은 바로 들어가고, 그보다 먼 알람은 이 앱이 울립니다.' : PUB ? '일정은 이 휴대폰의 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저의 음성 인식이 합니다. 진짜 알람이 필요하면 안드로이드 앱을 받으세요.' : '구글 캘린더에 저장됩니다. 삼성 캘린더에 같은 구글 계정이 있으면 휴대폰에도 나타납니다. 휴대폰에 말일정 앱이 있으면 진짜 알람으로 울리고, 없으면 캘린더 알림이 옵니다.';
 window.onPerm = () => load();
 window.onOpen = () => { load(); if (S.auto && !live && !document.body.classList.contains('sets')) $('mic').click(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !PH) load(); });

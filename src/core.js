@@ -212,7 +212,7 @@ const Malil = (() => {
     const raw = text.trim().split(/(?<=[가-힣]\s?(?:이고|있고|하고|되고|돼고|가고|주고|놓고))\s+|\s*(?:그리고|그담에|그 다음에)\s*|[,.\n;]+\s*/).filter(Boolean), parts = [];
     for (const p of raw) { if (parts.length && !(has(p) && has(parts[parts.length - 1]))) parts[parts.length - 1] += ' ' + p; else parts.push(p); }
     let base = null, prev = null; const out = [];
-    for (const p of parts) { const c = one(p, now, base, prev); out.push(c); if (c.start) { base = day0(c.start); prev = c.allDay ? null : c.start; } }
+    for (const p of parts) { const c = one(p, now, base, prev); c.src = p; out.push(c); if (c.start) { base = day0(c.start); prev = c.allDay ? null : c.start; } }
     return out;
   }
   const flat = s => (s || '').replace(/\s+/g, '').toLowerCase();

@@ -11,7 +11,7 @@ import android.webkit.*;
 import org.json.*;
 import java.util.*;
 public class MainActivity extends Activity {
-  WebView web; SpeechRecognizer ear; boolean loaded, asked; long quiet;
+  WebView web; SpeechRecognizer ear; boolean loaded, asked, front; long quiet;
   final Handler ui = new Handler(Looper.getMainLooper());
   void js(final String s) { ui.post(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript(s, null); } }); }
   void say(String kind, String text) { js("onSay(" + JSONObject.quote(kind) + "," + JSONObject.quote(text == null ? "" : text) + ")"); }
@@ -28,8 +28,8 @@ public class MainActivity extends Activity {
     web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.getSettings().setTextZoom(100);
     web.setWebViewClient(new WebViewClient()); web.addJavascriptInterface(new Phone(), "Phone"); setContentView(web); web.loadUrl("file:///android_asset/index.html");
   }
-  @Override protected void onStart() { super.onStart(); if (loaded && missing().length == 0 && System.currentTimeMillis() > quiet) js("onOpen()"); else if (loaded) js("onPerm()"); }
-  @Override protected void onStop() { super.onStop(); hush(true); }
+  @Override protected void onStart() { super.onStart(); front = true; if (loaded && missing().length == 0 && System.currentTimeMillis() > quiet) js("onOpen()"); else if (loaded) js("onPerm()"); }
+  @Override protected void onStop() { super.onStop(); front = false; hush(true); }
   @Override protected void onDestroy() { if (ear != null) ear.destroy(); web.destroy(); web = null; super.onDestroy(); }
   @Override public void onBackPressed() { web.evaluateJavascript("(()=>{const s=document.body.classList.contains('sets');document.body.classList.remove('sets');return s})()", new ValueCallback<String>() { @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); } }); }
   @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) {
@@ -56,6 +56,12 @@ public class MainActivity extends Activity {
       m.getMethod("requestPinShortcut", i, IntentSender.class).invoke(getSystemService("shortcut"), b.getMethod("build").invoke(x), null);
     } catch (Exception e) { android.util.Log.e("malil", "pin", e); }
   }
+  Intent showAlarms() { return new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); }
+  /** 시계 앱에 남아 있던 옛 화면을 새 알람 목록으로 바꿔 두고, 이 앱을 그대로 앞에 둔다. */
+  final Runnable fresh = new Runnable() { @Override public void run() {
+    if (!front) return;
+    try { startActivities(new Intent[]{showAlarms(), new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)}); } catch (Exception e) { android.util.Log.e("malil", "fresh", e); }
+  } };
   void hush(boolean cancel) { if (ear != null) { if (cancel) { ear.cancel(); say("fail", "none"); } else ear.stopListening(); } }
   Intent speech() { return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR").putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L).putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName()); }
   void popup() { try { quiet = System.currentTimeMillis() + 60000; startActivityForResult(speech(), 9); } catch (Exception e) { say("fail", "off"); } }
@@ -97,7 +103,7 @@ public class MainActivity extends Activity {
       try {
         ArrayList<Integer> d = new ArrayList<Integer>(); JSONArray a = new JSONArray(days); for (int i = 0; i < a.length(); i++) d.add(a.getInt(i) + 1);
         Intent i = new Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, h).putExtra(AlarmClock.EXTRA_MINUTES, m).putExtra(AlarmClock.EXTRA_MESSAGE, title).putExtra(AlarmClock.EXTRA_VIBRATE, true).putExtra(AlarmClock.EXTRA_SKIP_UI, true); if (!d.isEmpty()) i.putExtra(AlarmClock.EXTRA_DAYS, d);
-        quiet = System.currentTimeMillis() + 15000; startActivity(i); return true;
+        quiet = System.currentTimeMillis() + 15000; startActivity(i); ui.removeCallbacks(fresh); ui.postDelayed(fresh, 1200); return true;
       } catch (Exception e) { return false; }
     }
     @JavascriptInterface public void openEvent(String id, double s, double e) {
@@ -105,7 +111,7 @@ public class MainActivity extends Activity {
       quiet = System.currentTimeMillis() + 60000;
       try { startActivity(new Intent(i).setPackage("com.samsung.android.calendar")); } catch (Exception x) { try { startActivity(i); } catch (Exception y) { } }
     }
-    @JavascriptInterface public void openClock() { try { startActivity(new Intent(AlarmClock.ACTION_SHOW_ALARMS)); } catch (Exception e) { } }
+    @JavascriptInterface public void openClock() { try { startActivity(showAlarms()); } catch (Exception e) { } }
     @JavascriptInterface public void ask() { ui.post(new Runnable() { @Override public void run() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } }); }
   }
 }

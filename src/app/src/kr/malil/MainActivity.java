@@ -85,8 +85,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String move(String id, double inst, boolean one, double s, double e) { return edit(id, inst, one, false, s, e); }
     @JavascriptInterface public String del(String id, double inst, boolean one) { return edit(id, inst, one, true, 0, 0); }
     String edit(String id, double inst, boolean one, boolean del, double s, double e) { if (!Cal.ok(MainActivity.this)) return err("perm"); try { boolean ok = Cal.edit(MainActivity.this, id, (long) inst, one, del, (long) s, (long) e); plan(); return ok ? "{}" : err("fail"); } catch (Exception x) { android.util.Log.e("malil", "edit", x); return err("fail"); } }
-    @JavascriptInterface public String text(String id, String title, String desc) {
-      try { ContentValues v = new ContentValues(); v.put(CalendarContract.Events.TITLE, title); v.put(CalendarContract.Events.DESCRIPTION, desc); boolean ok = getContentResolver().update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, Long.parseLong(id)), v, null, null) > 0; Cal.push(MainActivity.this, Cal.target(MainActivity.this, null)); plan(); return ok ? "{}" : err("fail"); }
+    @JavascriptInterface public String text(String id, String title, String desc, String loc) {
+      try { ContentValues v = new ContentValues(); v.put(CalendarContract.Events.TITLE, title); v.put(CalendarContract.Events.DESCRIPTION, desc); v.put(CalendarContract.Events.EVENT_LOCATION, loc); boolean ok = getContentResolver().update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, Long.parseLong(id)), v, null, null) > 0; Cal.push(MainActivity.this, Cal.target(MainActivity.this, null)); plan(); return ok ? "{}" : err("fail"); }
       catch (SecurityException x) { return err("perm"); } catch (Exception x) { return err("fail"); }
     }
     /** 요일로 넣은 한 번짜리 알람은 울린 뒤에 끄라고 알려 준다. */

@@ -34,7 +34,7 @@ footer{position:relative;padding-block:6px calc(16px + env(safe-area-inset-botto
 </style></head><body>
 <header><div class="in"><div id="tabs" role="tablist"><button data-t="cal" role="tab">캘린더</button><button data-t="alarm" role="tab">알람</button></div><button id="pick">선택</button><button id="bs" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button><span id="sel" class="so" aria-live="polite"></span><button id="every" class="so">전체</button><button id="off" class="so">취소</button></div></header>
 <main><div class="in" id="ls"></div></main>
-<section id="set"><div class="in"><h1>설정</h1><label class="app">일정을 넣을 캘린더<select id="cal"></select></label><label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label><p id="note"></p><button id="ok">닫기</button><button class="app" id="pm">권한 확인</button><button class="app" id="jp">시계 앱에서 알람 바로 찾기</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
+<section id="set"><div class="in"><h1>설정</h1><label class="app">일정을 넣을 캘린더<select id="cal"></select></label><label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label><p id="note"></p><button id="ok">닫기</button><button class="app" id="pm">권한 확인</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
 <footer><div class="in"><div id="sheet" hidden></div><div id="bar" role="status" hidden></div><p id="lt" aria-live="polite" style="margin:0"></p>
 <form id="f"><input id="say" autocomplete="off" enterkeyhint="done" aria-label="일정이나 알람 적기" placeholder="일정이나 알람 적기"><button aria-label="넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
 <div class="dk"><button id="kb" aria-label="글자로 적기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="2.500" y="6" width="19" height="12.500" rx="3"/><path d="M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01M8 14.500h8"/></svg></button><button id="mic" aria-label="말하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"><rect x="8.800" y="2.500" width="6.400" height="11.500" rx="3.200" fill="currentColor" stroke="none"/><path d="M5.500 11.200a6.500 6.500 0 0 0 13 0M12 17.700v3.300"/></svg><span id="wv"><i></i><i></i><i></i><i></i><i></i></span></button><span></span></div>
@@ -381,10 +381,9 @@ let bt; function bar(t, act, f, ms = 7000, act2, f2) {
   clearTimeout(bt); $('bar').hidden = !t; if (!t) return; $('bar').innerHTML = `<span>${esc(t)}</span>`;
   for (const [n, g] of [[act2, f2], [act, f]]) if (n) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { bar(); g(); }; $('bar').append(b); } if (ms) bt = setTimeout(() => bar(), ms);
 }
-// 시계 앱에서 그 알람을 바로 보기. 처음 한 번은 켜는 방법을 알려 준다
+// 시계 앱 목록을 열고, 찾을 알람의 시각과 이름을 잠깐 띄운다
 function see(a) {
-  if (PH.canJump() || S.noJump) return PH.openClock(a.title, a.at);
-  sheet('방금 넣은 알람으로 바로 갈까요?', '<p>휴대폰의 접근성에서 말만해를 한 번 켜 두면, 시계 앱을 열 때 그 알람을 찾아 표시해 드려요. 시계 앱 화면만 봅니다.</p>', [['켜러 가기', () => PH.askJump()], ['그냥 시계 앱 열기', () => { S.noJump = true; save(); PH.openClock(a.title, a.at); }]]);
+  PH.openClock(a.title, a.at);
 }
 const seen = (x, al) => al ? (x.clock ? () => see(x) : null) : () => PH.openEvent(String(x.id), +x.start, +x.end);
 function sheet(t, body = '', opts = [], two) {
@@ -448,7 +447,7 @@ $('mic').onclick = () => { if (PH) { if (live) return PH.hush(); bar(); sheet();
 // 설정
 document.querySelectorAll('.app').forEach(e => e.hidden = !PH); document.querySelectorAll('.pub').forEach(e => e.hidden = !PUB); $('auto').checked = S.auto; $('auto').onchange = e => { S.auto = e.target.checked; save(); };
 $('bs').onclick = () => { document.body.classList.add('sets'); if (PH) $('cal').innerHTML = JSON.parse(PH.cals()).map(x => `<option value="${esc(x.id)}" ${x.on ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option>없음</option>'; };
-$('ok').onclick = () => document.body.classList.remove('sets'); $('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('pm').onclick = () => PH.ask(); $('jp').onclick = () => PH.askJump(); $('apk').onclick = () => { location.href = 'malil.apk'; }; $('src').onclick = () => open('https://github.com/ohmypjy-spec/malil', '_blank', 'noopener');
+$('ok').onclick = () => document.body.classList.remove('sets'); $('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('pm').onclick = () => PH.ask(); $('apk').onclick = () => { location.href = 'malil.apk'; }; $('src').onclick = () => open('https://github.com/ohmypjy-spec/malil', '_blank', 'noopener');
 $('note').textContent = PH ? '일정은 캘린더에만 들어가고 하루 전에 알림이 옵니다. "알람"이라고 말한 것만 시계 앱에 들어갑니다.' : '일정은 이 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저가 합니다.';
 if (PUB) navigator.serviceWorker?.register('sw.js').catch(() => { });
 window.onPerm = () => load(); window.onOpen = () => { load(); if (S.auto && !live && !picked && !document.body.classList.contains('sets')) $('mic').click(); };

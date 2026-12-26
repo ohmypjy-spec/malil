@@ -120,7 +120,10 @@ public class MainActivity extends Activity {
       quiet = System.currentTimeMillis() + 60000;
       try { startActivity(new Intent(i).setPackage("com.samsung.android.calendar")); } catch (Exception x) { try { startActivity(i); } catch (Exception y) { } }
     }
-    @JavascriptInterface public void openClock() { try { startActivity(showAlarms()); } catch (Exception e) { } }
+    /** 시계 앱을 열고, 접근성을 켰으면 그 알람까지 찾아간다. */
+    @JavascriptInterface public void openClock(String title, double at) { ui.removeCallbacks(fresh); clockNew = false; quiet = System.currentTimeMillis() + 60000; if (JumpService.on(MainActivity.this)) JumpService.aim(title, (long) at); try { startActivity(showAlarms()); } catch (Exception e) { } }
+    @JavascriptInterface public boolean canJump() { return JumpService.on(MainActivity.this); }
+    @JavascriptInterface public void askJump() { quiet = System.currentTimeMillis() + 60000; try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception e) { } }
     @JavascriptInterface public void ask() { ui.post(new Runnable() { @Override public void run() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } }); }
   }
 }

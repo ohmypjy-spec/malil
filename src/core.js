@@ -229,6 +229,6 @@ const Malil = (() => {
     });
   }
   function rrule(r) { return r.f === 'DAILY' ? 'FREQ=DAILY' : r.f === 'MONTHLY' ? 'FREQ=MONTHLY;BYMONTHDAY=' + r.md : 'FREQ=WEEKLY;BYDAY=' + r.days.map(d => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]).join(','); }
-  return { parse, match, rrule, day0, addD, mon, MIN, DAY, WD };
+  return { parse, match, rrule, has, day0, addD, mon, MIN, DAY, WD };
 })();
 if (typeof module !== 'undefined') module.exports = Malil;

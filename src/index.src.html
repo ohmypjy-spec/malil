@@ -20,7 +20,7 @@ main{flex:1;overflow-y:auto;padding-bottom:16px}h2{font-size:14px;font-weight:50
 .new{animation:n 6s ease-out}@keyframes n{0%,60%{background:var(--tint)}}
 .sel .e{grid-template-columns:28px 84px minmax(0,1fr)}.sel .alarm .e{grid-template-columns:28px minmax(0,1fr);column-gap:14px}.sel .alarm .ck{grid-row:1/4;align-self:center}.ck{display:none;width:24px;height:24px;border-radius:50%;border:2px solid light-dark(#cfc5bf,#5a4f49);margin-top:1px;color:transparent}.ck svg{width:20px;height:20px}.sel .ck{display:block}[aria-pressed=true]{background:var(--soft)}[aria-pressed=true] .ck{background:var(--or);border-color:var(--or);color:#fff}
 .no{padding:22vh 0 0;text-align:center}.no b{font-size:19px;display:block}.no span{color:var(--dim)}
-#set{display:none;flex:1;overflow-y:auto;padding-block:20px}.sets #set{display:block}.sets header,.sets main,.sets footer{display:none}#set h1{font-size:25px;margin:0 0 10px}#set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}select{min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:6px 12px;max-width:60%}#set input{width:24px;height:24px;accent-color:var(--or)}#set p{color:var(--dim);font-size:14px}#set button{background:var(--soft);margin:0 6px 8px 0}#set #ok{background:var(--ink);color:var(--bg)}
+#set{display:none;flex:1;overflow-y:auto;padding-block:20px}.sets #set{display:block}.sets header,.sets main,.sets footer{display:none}#set h1{font-size:25px;margin:0 0 10px}#set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}select{min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:6px 12px;max-width:60%}#set input[type=checkbox]{width:24px;height:24px;accent-color:var(--or);flex:none}.tx{width:100%;min-height:48px;border:0;border-radius:14px;background:var(--soft);padding:10px 16px}#set label .tx{max-width:68%}#set h2{font-size:18px;font-weight:700;color:var(--ink);margin:28px 0 2px}.rt{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}.rt .tx:last-child{grid-column:1/-1}#set .rt button{margin:0;padding:10px;background:none;color:var(--dim)}#can{list-style:none;margin:4px 0 0;padding:0}#can li{padding:9px 0;border-bottom:1px solid var(--line)}#can small{display:block;color:var(--dim);font-size:14px}#sheet .tx{background:var(--bg);margin-top:12px}#set p{color:var(--dim);font-size:14px}#set button{background:var(--soft);margin:0 6px 8px 0}#set #ok{background:var(--ink);color:var(--bg)}
 footer{position:relative;padding-block:6px calc(16px + env(safe-area-inset-bottom,0px))}
 #bar{display:flex;align-items:center;background:var(--ink);color:var(--bg);border-radius:18px;padding:6px 6px 6px 18px;margin-bottom:12px;animation:u .22s ease-out}#bar span{flex:1;padding-block:6px}#bar button{color:light-dark(#ff9d7c,#b53a10);font-weight:700}@keyframes u{from{transform:translateY(12px);opacity:0}}
 #sheet{background:var(--soft);border-radius:24px;padding:18px;margin-bottom:12px;max-height:56vh;overflow-y:auto;position:relative;animation:u .22s ease-out}#sheet>b{font-size:19px;display:block;padding-right:40px}#sheet p{margin:8px 0 0}#sheet .o{display:block;width:100%;background:var(--bg);text-align:start;margin-top:8px;padding:12px 16px}#sheet .two{display:flex;gap:8px}#sheet .two .o{text-align:center;font-weight:500}#sheet .x{position:absolute;top:8px;right:8px;padding:12px;color:var(--dim)}
@@ -34,9 +34,11 @@ footer{position:relative;padding-block:6px calc(16px + env(safe-area-inset-botto
 </style></head><body>
 <header><div class="in"><div id="tabs" role="tablist"><button data-t="cal" role="tab">캘린더</button><button data-t="alarm" role="tab">알람</button></div><button id="pick">선택</button><button id="bs" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button><span id="sel" class="so" aria-live="polite"></span><button id="every" class="so">전체</button><button id="off" class="so">취소</button></div></header>
 <main><div class="in" id="ls"></div></main>
-<section id="set"><div class="in"><h1>설정</h1><label class="app">일정을 넣을 캘린더<select id="cal"></select></label><label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label><p id="note"></p><button id="ok">닫기</button><button class="app" id="pm">권한 확인</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
+<section id="set"><div class="in"><h1>설정</h1><label class="app">일정을 넣을 캘린더<select id="cal"></select></label><label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label><div class="app"><label>집 주소<input class="tx" id="p0" placeholder="길안내에 씁니다" autocomplete="off"></label><label>회사 주소<input class="tx" id="p1" placeholder="길안내에 씁니다" autocomplete="off"></label><label>길안내 앱<select id="map"></select></label>
+<h2>한마디로 여러 가지</h2><p>위 칸은 할 말, 아래 칸은 차례로 할 일입니다. 쉼표로 나눠 적으세요.</p><div id="rts"></div><button id="radd" style="margin-top:10px">하나 더 만들기</button>
+<h2>이렇게 시킬 수 있어요</h2><ul id="can"></ul></div><p id="note"></p><button id="ok">닫기</button><button class="app" id="pm">권한 확인</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
 <footer><div class="in"><div id="sheet" hidden></div><div id="bar" role="status" hidden></div><p id="lt" aria-live="polite" style="margin:0"></p>
-<form id="f"><input id="say" autocomplete="off" enterkeyhint="done" aria-label="일정이나 알람 적기" placeholder="일정이나 알람 적기"><button aria-label="넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
+<form id="f"><input id="say" autocomplete="off" enterkeyhint="done" aria-label="일정, 알람, 시킬 일 적기" placeholder="일정, 알람, 시킬 일 적기"><button aria-label="넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
 <div class="dk"><button id="kb" aria-label="글자로 적기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="2.500" y="6" width="19" height="12.500" rx="3"/><path d="M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01M8 14.500h8"/></svg></button><button id="mic" aria-label="말하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"><rect x="8.800" y="2.500" width="6.400" height="11.500" rx="3.200" fill="currentColor" stroke="none"/><path d="M5.500 11.200a6.500 6.500 0 0 0 13 0M12 17.700v3.300"/></svg><span id="wv"><i></i><i></i><i></i><i></i><i></i></span></button><span></span></div>
 <button id="rm"></button></div></footer>
 <script>/*CORE*/</script>
@@ -51,7 +53,8 @@ const recT = r => !r ? '' : typeof r === 'string' ? (/DAILY/.test(r) ? '매일' 
 const memoOf = s => String(s || '').replace(/\s*\[(?:시계 )?알람 \d+분 전\]/, '').trim(), oldTag = s => /\[(?:시계 )?알람 \d+분 전\]/.test(s || '');
 // 캘린더 알림은 하루 전. "30분 전에 알려줘"처럼 말하면 그대로, 하루가 안 남은 일정은 30분 전
 const remOf = e => e.lead ? e.lead : e.allDay ? (e.start - Date.now() > 900 * MIN ? 900 : null) : e.start - Date.now() > DAY ? 1440 : 30;
-let S = { auto: true, mine: {} }; try { S = { ...S, ...JSON.parse(localStorage.getItem('malil') || '{}') }; } catch { }
+const RT = [{ say: '출근한다', do: '오늘 일정 보여줘, 노래 틀어줘' }, { say: '퇴근한다', do: '노래 틀어줘, 집까지 안내해줘' }, { say: '운전한다', do: '소리 최대로, 티맵 켜줘' }, { say: '미팅 들어간다, 회의 들어간다', do: '진동으로 바꿔줘, 음성 녹음 열어줘' }, { say: '미팅 끝났다, 회의 끝났다', do: '소리 켜줘, 클로드 켜줘' }];
+let S = { auto: true, mine: {}, place: {}, nick: {}, map: '', rt: RT }; try { S = { ...S, ...JSON.parse(localStorage.getItem('malil') || '{}') }; } catch { }
 const save = () => { try { localStorage.setItem('malil', JSON.stringify(S)); } catch { } };
 const iso = d => { d = new Date(d); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:00`; };
 const jr = s => { const r = JSON.parse(s); if (r && r.error) throw { code: r.error }; return r; };
@@ -168,8 +171,52 @@ function addAlarm(c, at = +c.start) {
   const clock = !!days && PH.clock(d.getHours(), d.getMinutes(), c.title, JSON.stringify(days)), week = clock && !c.rec && days.length > 0; if (week) PH.cleanup(at, c.title);
   const a = { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: c.title, at, rec: c.rec || null, clock, week }; A.set([...A.get(), a]); return a;
 }
-async function run(text) {
-  text = text.trim(); if (!text) return; $('say').value = ''; bar(); sheet(); const ev = [], al = []; let last = null;
+// 말로 시킨 일. 화면이 바뀌는 일은 맨 나중에 하나만 연다
+let pend = '', ct = 0, found = null, appL = null;
+const apps = () => appL || (appL = JSON.parse(PH.apps())), pkg = q => Do.app(apps(), q)?.p, stay = new Set(['timer', 'torch', 'ring', 'vol', 'media']);
+const MAPS = { tmap: ['com.skt.tmap.ku', '티맵'], naver: ['com.nhn.android.nmap', '네이버 지도'], kakao: ['net.daum.android.map', '카카오맵'], google: ['com.google.android.apps.maps', '구글 지도'], gilnun: ['kr.gilnun', '길눈'] }, hasMap = k => apps().some(a => a.p === MAPS[k][0]);
+const locate = q => new Promise(r => { found = r; PH.find(q); setTimeout(() => r(null), 8000); }); window.onFind = v => found?.(v);
+window.onGot = () => { const t = pend; pend = ''; if (!t) return; PH.can('READ_CONTACTS') ? run(t) : bar('연락처를 허용하면 이름으로 찾을 수 있어요'); };
+const quick = {
+  timer: c => PH.timer(c.s) && (c.s >= 3600 ? `${c.s / 3600 | 0}시간 ` : '') + (c.s % 3600 >= 60 ? `${c.s % 3600 / 60 | 0}분 ` : '') + (c.s % 60 ? `${c.s % 60}초 ` : '') + '타이머를 맞췄어요',
+  torch: c => PH.torch(c.on) && (c.on ? '손전등을 켰어요' : '손전등을 껐어요'), ring: c => PH.ring(c.v) ? { vib: '진동으로 바꿨어요', off: '무음으로 바꿨어요', on: '소리를 켰어요' }[c.v] : '방해 금지 접근에서 말만해를 켜고 다시 말해 주세요',
+  vol: c => (PH.vol(c.v), c.v === 9 ? '소리를 최대로 했어요' : c.v === -9 ? '소리를 껐어요' : c.v > 0 ? '소리를 키웠어요' : '소리를 줄였어요'), media: c => (PH.media(c.v), { play: '음악을 틀었어요', pause: '음악을 멈췄어요', next: '다음 곡', prev: '이전 곡' }[c.v])
+};
+function person(q, title, f) {
+  const n = Do.flat(q), d = q.replace(/[^\d+]/g, ''); if (d.length > 2 && !/[가-힣a-z]/i.test(q)) return f({ n: d }, d, 1); if (S.nick[n]) return f({ n: S.nick[n].n }, S.nick[n].t);
+  const r = Do.who(JSON.parse(PH.people()), q); if (r.sure) return f(r.list[0], r.list[0].t[0]); if (!r.list.length) return bar(`연락처에 ‘${q}’ 이름이 없어요`);
+  sheet(title, '<p>한 번 고르면 다음부터 바로 찾아요</p>', r.list.flatMap(c => c.t.map(t => [`${c.n}  ${t}`, () => { S.nick[n] = { n: c.n, t }; save(); f(c, t, 1); }])).slice(0, 6));
+}
+// 엉뚱한 사람이 잡혔을 때 비슷한 이름을 모두 보여 준다
+function others(c) { const L = Do.who(JSON.parse(PH.people()), c.q).list; sheet('누구에게 걸까요?', '', L.flatMap(v => v.t.map(t => [`${v.n}  ${t}`, () => { S.nick[Do.flat(c.q)] = { n: v.n, t }; save(); PH.call(t, !!c.spk); }])).slice(0, 8)); }
+async function goMap(q, c, p) {
+  const want = /티\s*맵|t\s*map/i.test(c.app) ? 'tmap' : /네이버/.test(c.app) ? 'naver' : /카카오/.test(c.app) ? 'kakao' : /구글/.test(c.app) ? 'google' : /길눈/.test(c.app) ? 'gilnun' : '';
+  const k = [want, c.by === 'car' ? S.map : '', ...(c.by === 'car' ? ['tmap', 'naver', 'kakao', 'google'] : ['naver', 'kakao', 'google'])].find(x => x && hasMap(x)); if (!k) return bar('지도 앱이 없어요. 티맵이나 네이버 지도를 깔아 주세요');
+  if (want && k !== want) PH.tip(`${MAPS[want][1]} 앱이 없어 ${MAPS[k][1]}로 열어요`); const e = encodeURIComponent, n = e(q);
+  const u = { tmap: p ? `tmap://route?goalname=${n}&goalx=${p.lng}&goaly=${p.lat}` : `tmap://search?name=${n}`, naver: p ? `nmap://route/${c.by}?dlat=${p.lat}&dlng=${p.lng}&dname=${n}&appname=kr.malil` : `nmap://search?query=${n}&appname=kr.malil`, kakao: p ? `kakaomap://route?ep=${p.lat},${p.lng}&by=${{ car: 'CAR', walk: 'FOOT', public: 'PUBLICTRANSIT' }[c.by]}` : `kakaomap://search?q=${n}`, google: `geo:0,0?q=${p ? `${p.lat},${p.lng}(${n})` : n}`, gilnun: `geo:0,0?q=${n}` }[k];
+  if (!PH.view(u, MAPS[k][0])) PH.open(MAPS[k][0]);
+}
+async function place(name, addr) { const p = await locate(addr); S.place[name] = { addr, lat: p?.lat, lng: p?.lng }; save(); return S.place[name]; }
+const screen = {
+  say: c => run(c.b, true), open: c => { const p = pkg(c.q); p ? PH.open(p) : bar(`‘${c.q}’ 앱을 못 찾았어요`); }, set: c => { PH.set(c.v); PH.tip(`${c.n}: 여기서 눌러 주세요`); },
+  call: c => person(c.q, '누구에게 걸까요?', (v, t, now) => { if (now) return PH.call(t, !!c.spk); bar(`${v.n}에게 전화할게요`, '취소', () => clearTimeout(ct), 0, '다른 사람', () => { clearTimeout(ct); delete S.nick[Do.flat(c.q)]; save(); others(c); }); ct = setTimeout(() => { bar(); PH.call(t, !!c.spk); }, 2500); }),
+  text: c => { if (c.via === 'kakao') { if (!c.b) return screen.open({ q: '카톡' }); PH.tip(`받는 사람: ${c.q}`); return PH.share(c.b, 'com.kakao.talk') || bar('카카오톡을 열지 못했어요'); } return person(c.q, '누구에게 보낼까요?', (v, t) => PH.sms(t, c.b)); },
+  play: c => { const p = c.app ? pkg(c.app) : 'com.google.android.youtube'; if (!p) return bar(`‘${c.app}’ 앱을 못 찾았어요`); (p.endsWith('.youtube') ? PH.search(c.q, p) : PH.playFrom(c.q, p)) || PH.open(p); },
+  find: c => PH.view((/구글/.test(c.app) ? 'https://www.google.com/search?q=' : 'https://m.search.naver.com/search.naver?query=') + encodeURIComponent(c.q), ''),
+  ask: c => { const p = pkg(c.app); p ? PH.share(c.b, p) || PH.open(p) : bar(`‘${c.app}’ 앱을 못 찾았어요`); }, memo: c => PH.share(c.b, 'com.samsung.android.app.notes') || PH.share(c.b, ''),
+  nav: async c => {
+    const n = /^(?:우리\s*)?집$/.test(c.q) ? '집' : /^(?:우리\s*)?(?:회사|사무실)$/.test(c.q) ? '회사' : ''; if (!n) return goMap(c.q, c); const p = S.place[n]; if (p?.addr) return goMap(p.lat ? n : p.addr, c, p.lat && p);
+    sheet(`${n} 주소를 알려 주세요`, '<input class="tx" id="ad" autocomplete="off" placeholder="도로명 주소">', [['저장하고 안내', async () => { const a = AD.trim(); if (!a) return; bar('주소를 찾고 있어요', null, null, 0); const q = await place(n, a); bar(); await goMap(q.lat ? n : a, c, q.lat && q); }]]); let AD = ''; $('ad').oninput = e => { AD = e.target.value; }; $('ad').focus();
+  }
+};
+async function act(d, text) {
+  if (PUB) return sheet('폰 조작은 앱에서 할 수 있어요', '<p>전화, 길안내, 앱 열기는 안드로이드 앱에서 돼요.</p>', droid ? [['안드로이드 앱 받기', () => { location.href = 'malil.apk'; }]] : []);
+  if (d.list.some(c => c.k === 'call' || (c.k === 'text' && c.via === 'sms')) && !PH.can('READ_CONTACTS')) { pend = text; return PH.need('READ_CONTACTS,CALL_PHONE'); }
+  const out = d.list.filter(c => stay.has(c.k)).map(c => quick[c.k](c) || '이 휴대폰에서는 안 돼요'), last = d.list.filter(c => !stay.has(c.k)).pop();
+  if (out.length) bar(out.join(' · '), null, null, 4000); if (last) await screen[last.k](last);
+}
+async function run(text, inner) {
+  text = text.trim(); if (!text) return; $('say').value = ''; clearTimeout(ct); if (!inner) bar(); sheet(); const d = !inner && Do.parse(text, { has: Malil.has, routines: S.rt }); if (d) return act(d, text); const ev = [], al = []; let last = null;
   for (const c of Malil.parse(text)) try {
     if (c.type === 'event') { ev.push(await addEvent(c)); if (c.alarm && !c.allDay && PH) al.push(addAlarm(c, +c.start - (c.lead || 0) * MIN)); continue; }
     if (c.type === 'alarm') {
@@ -212,11 +259,15 @@ $('mic').onclick = () => { if (PH) { if (live) return PH.hush(); bar(); sheet();
 
 // 설정
 document.querySelectorAll('.app').forEach(e => e.hidden = !PH); document.querySelectorAll('.pub').forEach(e => e.hidden = !PUB); $('auto').checked = S.auto; $('auto').onchange = e => { S.auto = e.target.checked; save(); };
-$('bs').onclick = () => { document.body.classList.add('sets'); if (PH) $('cal').innerHTML = JSON.parse(PH.cals()).map(x => `<option value="${esc(x.id)}" ${x.on ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option>없음</option>'; };
+const CAN = [['김 과장한테 전화해줘', '2초쯤 뒤에 걸려요. 그 전에 취소할 수 있어요'], ['김 과장한테 10분 늦는다고 문자 보내줘', '문장을 다듬어 채워 두면 보내기만 누르세요. 카톡은 받을 사람도 직접 골라요'], ['부산역까지 안내해줘 / 집에 가자'], ['유튜브에서 재즈 틀어줘 / 다음 곡 / 노래 꺼줘'], ['10분 타이머 / 손전등 켜줘 / 소리 줄여줘 / 진동으로 바꿔줘'], ['녹음 시작해줘 / 카톡 열어줘', '녹음 앱을 열어 줘요. 빨간 단추는 직접 누르세요'], ['클로드한테 이번 주 시황 정리해 달라고 시켜줘'], ['샘플 100킬로 보내기 메모해줘', '삼성 노트로 보내요']];
+const rts = () => { $('rts').innerHTML = S.rt.map((r, i) => `<div class="rt"><input class="tx" data-i="${i}" data-f="say" value="${esc(r.say)}" aria-label="할 말" placeholder="예: 자러 간다"><button data-x="${i}" aria-label="지우기"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input class="tx" data-i="${i}" data-f="do" value="${esc(r.do)}" aria-label="할 일" placeholder="예: 진동으로 바꿔줘, 내일 일정 보여줘"></div>`).join(''); };
+$('rts').addEventListener('change', e => { const { i, f } = e.target.dataset; S.rt[i][f] = e.target.value; save(); }); $('rts').addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x) { S.rt.splice(+x.dataset.x, 1); save(); rts(); } }); $('radd').onclick = () => { S.rt.push({ say: '', do: '' }); rts(); $('rts').lastElementChild.querySelector('input').focus(); };
+$('can').innerHTML = CAN.map(([a, b]) => `<li>${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</li>`).join(''); ['집', '회사'].forEach((n, i) => { $('p' + i).onchange = async e => { const a = e.target.value.trim(); if (!a) { delete S.place[n]; return save(); } const p = await place(n, a); if (!p.lat) PH.tip('정확한 위치를 못 찾았어요. 지도에서 검색으로 열게요'); }; }); $('map').onchange = e => { S.map = e.target.value; save(); };
+$('bs').onclick = () => { document.body.classList.add('sets'); if (PH) { rts(); $('p0').value = S.place.집?.addr || ''; $('p1').value = S.place.회사?.addr || ''; $('map').innerHTML = Object.keys(MAPS).filter(k => k !== 'gilnun' && hasMap(k)).map(k => `<option value="${k}" ${k === S.map ? 'selected' : ''}>${MAPS[k][1]}</option>`).join('') || '<option value="">없음</option>'; } if (PH) $('cal').innerHTML = JSON.parse(PH.cals()).map(x => `<option value="${esc(x.id)}" ${x.on ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option>없음</option>'; };
 $('ok').onclick = () => document.body.classList.remove('sets'); $('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('pm').onclick = () => PH.ask(); $('apk').onclick = () => { location.href = 'malil.apk'; }; $('src').onclick = () => open('https://github.com/ohmypjy-spec/malil', '_blank', 'noopener');
-$('note').textContent = PH ? '일정은 캘린더에만 들어가고 하루 전에 알림이 옵니다. "알람"이라고 말한 것만 시계 앱에 들어갑니다.' : '일정은 이 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저가 합니다.';
+$('note').textContent = PH ? '일정은 캘린더에만 들어가고 하루 전에 알림이 옵니다. "알람"이라고 말한 것만 시계 앱에 들어갑니다. 연락처와 주소는 이 휴대폰 밖으로 보내지 않습니다.' : '일정은 이 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저가 합니다.';
 if (PUB) navigator.serviceWorker?.register('sw.js').catch(() => { });
 window.onPerm = () => load(); window.onOpen = () => { load(); if (S.auto && !live && !picked && !document.body.classList.contains('sets')) $('mic').click(); };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !PH) load(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(ct); if (!document.hidden && !PH) load(); });
 load(); PH?.ready();
 }</script></body></html>

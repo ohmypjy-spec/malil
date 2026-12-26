@@ -1,16 +1,14 @@
 package kr.malil;
 import android.app.*;
-import android.app.job.*;
+import android.app.job.JobScheduler;
 import android.content.*;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.*;
 import org.json.*;
-import java.util.regex.*;
-/** 일정 설명의 [알람 N분 전] 표시를 읽어 다음에 울릴 알람 하나를 예약한다. 일정이 바뀌면 다시 계산한다. */
+/** 시계 앱에 넣을 수 없는 알람(일주일 넘게 남았거나 매달 반복)만 직접 울린다. 캘린더 일정으로는 알람을 울리지 않는다. */
 class Ring {
-  static final Pattern TAG = Pattern.compile("\\[알람 (\\d+)분 전\\]");
   static final int NID = 7;
   static PendingIntent fire(Context c, int code, String title, long at) {
     return PendingIntent.getBroadcast(c, code, new Intent(c, AlarmReceiver.class).setAction("ring" + code).putExtra("title", title).putExtra("at", at), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -22,32 +20,25 @@ class Ring {
     catch (SecurityException e) { m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire(c, code, title, at)); }
   }
   static synchronized void plan(Context c) {
-    if (!Cal.ok(c)) return;
     try {
       long now = System.currentTimeMillis(), last = Math.max(now, Cal.pref(c).getLong("fired", 0)), best = Long.MAX_VALUE; String title = "";
       if (last > now + 120000) last = now;
-      JSONArray l = Cal.list(c, now - 60000, now + 30L * 86400000L);
+      JSONArray l = new JSONArray(Cal.pref(c).getString("alarms", "[]"));
       for (int i = 0; i < l.length(); i++) {
-        JSONObject e = l.getJSONObject(i); Matcher m = TAG.matcher(e.getString("desc")); if (e.getBoolean("allDay") || !m.find()) continue;
-        long at = e.getLong("start") - Long.parseLong(m.group(1)) * 60000L; if (at <= last || at > best) continue;
-        java.util.Calendar k = java.util.Calendar.getInstance(); k.setTimeInMillis(e.getLong("start"));
-        String t = e.getString("title").replaceFirst("^알람: ", ""); if (e.getLong("start") != at) t = String.format("%d:%02d ", k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE)) + t;
-        title = at == best ? title + "\n" + t : t; best = at;
+        JSONObject e = l.getJSONObject(i); if (e.optBoolean("clock")) continue; long at = e.getLong("at"); JSONObject rec = e.optJSONObject("rec");
+        if (rec != null) at = next(rec, at, last); if (at <= last || at > best) continue;
+        title = at == best ? title + "\n" + e.getString("title") : e.getString("title"); best = at;
       }
       if (best == Long.MAX_VALUE) ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(fire(c, 1, "", 0)); else set(c, 1, title, best);
     } catch (Exception e) { android.util.Log.e("malil", "plan", e); }
-    watch(c);
+    ((JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE)).cancelAll(); // 예전 판이 걸어 둔 캘린더 감시를 없앤다
   }
-  /** 캘린더가 바뀔 때, 그리고 세 시간마다 다시 계산한다. */
-  static void watch(Context c) {
-    JobScheduler j = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE); ComponentName n = new ComponentName(c, SyncJob.class);
-    try {
-      Class<?> k = Class.forName("android.app.job.JobInfo$TriggerContentUri"); Object u = k.getConstructor(Uri.class, int.class).newInstance(CalendarContract.CONTENT_URI, 1);
-      JobInfo.Builder b = new JobInfo.Builder(1, n); JobInfo.Builder.class.getMethod("addTriggerContentUri", k).invoke(b, u);
-      JobInfo.Builder.class.getMethod("setTriggerContentMaxDelay", long.class).invoke(b, 5000L); j.schedule(b.build());
-    } catch (Exception e) { android.util.Log.e("malil", "watch", e); }
-    boolean has = false; for (JobInfo i : j.getAllPendingJobs()) if (i.getId() == 2) has = true;
-    if (!has) j.schedule(new JobInfo.Builder(2, n).setPeriodic(3 * 3600000L).setPersisted(true).build());
+  /** 반복 알람이 after 뒤에 처음 울릴 시각 */
+  static long next(JSONObject rec, long at, long after) throws JSONException {
+    java.util.Calendar t = java.util.Calendar.getInstance(), k = java.util.Calendar.getInstance(); t.setTimeInMillis(at); k.setTimeInMillis(Math.max(at, after)); k.set(java.util.Calendar.HOUR_OF_DAY, t.get(java.util.Calendar.HOUR_OF_DAY)); k.set(java.util.Calendar.MINUTE, t.get(java.util.Calendar.MINUTE)); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+    int md = rec.optInt("md"); JSONArray days = rec.optJSONArray("days");
+    for (int i = 0; i < 400; i++, k.add(java.util.Calendar.DATE, 1)) { boolean ok = md > 0 && k.get(java.util.Calendar.DATE) == md; if (days != null) for (int d = 0; d < days.length(); d++) if (days.getInt(d) + 1 == k.get(java.util.Calendar.DAY_OF_WEEK)) ok = true; if (ok && k.getTimeInMillis() > after) return k.getTimeInMillis(); }
+    return 0;
   }
   static void show(Context c, String title) {
     NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

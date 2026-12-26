@@ -26,12 +26,14 @@ public class MainActivity extends Activity {
     if (!dark) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10);
     web = new WebView(this); web.setBackgroundColor(dark ? 0xFF141110 : 0xFFFFFFFF);
     web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.getSettings().setTextZoom(100);
-    web.setWebViewClient(new WebViewClient()); web.addJavascriptInterface(new Phone(), "Phone"); setContentView(web); web.loadUrl("file:///android_asset/index.html");
+    web.setWebViewClient(new WebViewClient());
+    // 꾹 누르기는 화면이 직접 처리한다. 글자 칸에서만 휴대폰의 붙여넣기 메뉴를 살려 둔다
+    web.setHapticFeedbackEnabled(false); web.setOnLongClickListener(new View.OnLongClickListener() { @Override public boolean onLongClick(View v) { return web.getHitTestResult().getType() != WebView.HitTestResult.EDIT_TEXT_TYPE; } }); web.addJavascriptInterface(new Phone(), "Phone"); setContentView(web); web.loadUrl("file:///android_asset/index.html");
   }
   @Override protected void onStart() { super.onStart(); front = true; if (loaded && missing().length == 0 && System.currentTimeMillis() > quiet) js("onOpen()"); else if (loaded) js("onPerm()"); }
   @Override protected void onStop() { super.onStop(); front = false; hush(true); }
   @Override protected void onDestroy() { if (ear != null) ear.destroy(); web.destroy(); web = null; super.onDestroy(); }
-  @Override public void onBackPressed() { web.evaluateJavascript("(()=>{const s=document.body.classList.contains('sets');document.body.classList.remove('sets');return s})()", new ValueCallback<String>() { @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); } }); }
+  @Override public void onBackPressed() { web.evaluateJavascript("(()=>{const c=document.body.classList,s=c.contains('sets')||c.contains('type');c.remove('sets','type');return unpick()||s})()", new ValueCallback<String>() { @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); } }); }
   @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) {
     boolean cal = Cal.ok(this); js("onPerm()");
     if (cal) plan(); if (missing().length == 0) { full(); pin(); js("onOpen()"); }
@@ -82,7 +84,7 @@ public class MainActivity extends Activity {
       @Override public void onPartialResults(Bundle b) { String s = got(b); if (!s.isEmpty()) say("part", s); }
       @Override public void onResults(Bundle b) { String s = got(b); if (s.isEmpty()) say("fail", "none"); else say("done", s); }
       @Override public void onError(int e) { if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) say("fail", "none"); else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) say("fail", "perm"); else if (hasWindowFocus()) popup(); else say("fail", "off"); }
-      @Override public void onReadyForSpeech(Bundle b) { } @Override public void onBeginningOfSpeech() { } @Override public void onRmsChanged(float f) { } @Override public void onBufferReceived(byte[] b) { } @Override public void onEndOfSpeech() { } @Override public void onEvent(int i, Bundle b) { }
+      @Override public void onReadyForSpeech(Bundle b) { } @Override public void onBeginningOfSpeech() { } @Override public void onRmsChanged(float f) { js("onLevel(" + Math.max(0, Math.min(1, (f + 2) / 10)) + ")"); } @Override public void onBufferReceived(byte[] b) { } @Override public void onEndOfSpeech() { } @Override public void onEvent(int i, Bundle b) { }
     });
     ear.startListening(speech());
   }
@@ -97,10 +99,9 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String move(String id, double inst, boolean one, double s, double e) { return edit(id, inst, one, false, s, e); }
     @JavascriptInterface public String del(String id, double inst, boolean one) { return edit(id, inst, one, true, 0, 0); }
     String edit(String id, double inst, boolean one, boolean del, double s, double e) { if (!Cal.ok(MainActivity.this)) return err("perm"); try { boolean ok = Cal.edit(MainActivity.this, id, (long) inst, one, del, (long) s, (long) e); plan(); return ok ? "{}" : err("fail"); } catch (Exception x) { android.util.Log.e("malil", "edit", x); return err("fail"); } }
-    @JavascriptInterface public String text(String id, String title, String desc, String loc) {
-      try { ContentValues v = new ContentValues(); v.put(CalendarContract.Events.TITLE, title); v.put(CalendarContract.Events.DESCRIPTION, desc); v.put(CalendarContract.Events.EVENT_LOCATION, loc); boolean ok = getContentResolver().update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, Long.parseLong(id)), v, null, null) > 0; Cal.push(MainActivity.this, Cal.target(MainActivity.this, null)); plan(); return ok ? "{}" : err("fail"); }
-      catch (SecurityException x) { return err("perm"); } catch (Exception x) { return err("fail"); }
-    }
+    @JavascriptInterface public String alarms() { return Cal.pref(MainActivity.this).getString("alarms", "[]"); }
+    @JavascriptInterface public void saveAlarms(String s) { Cal.pref(MainActivity.this).edit().putString("alarms", s).apply(); plan(); }
+    @JavascriptInterface public void buzz() { ui.post(new Runnable() { @Override public void run() { web.setHapticFeedbackEnabled(true); web.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING); web.setHapticFeedbackEnabled(false); } }); }
     /** 요일로 넣은 한 번짜리 알람은 울린 뒤에 끄라고 알려 준다. */
     @JavascriptInterface public void cleanup(double at, String title) { ((AlarmManager) getSystemService(ALARM_SERVICE)).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, (long) at + 600000L, Ring.fire(MainActivity.this, 100 + (int) ((long) at / 60000L % 1000000L), title, (long) at)); }
     @JavascriptInterface public String cals() { JSONArray a = new JSONArray(); try { if (Cal.ok(MainActivity.this)) Cal.target(MainActivity.this, a); } catch (Exception e) { } return a.toString(); }

@@ -120,7 +120,7 @@ const Malil = (() => {
     return o;
   }
 
-  const CMD = [
+  const CMD = [/(?:알람|캘린더|달력)\s*(?:은|는|에)?\s*(?:말고|빼고|없이)(?=\s)/g, /(?:시계|알람|캘린더)\s*(?:앱|어플)(?:에다가?|에도|에|이랑|랑|으로)?(?=\s)/g, /시계에(?=\s)/g,
     /(?:삼성\s*)?(?:캘린더|달력|일정표|스케줄표)(?:에다가?|에도|에|이랑|랑)?(?=\s)/g, /(?:등록|추가|저장|기록|입력|설정|세팅)\s*(?:좀\s*)?(?:해\s*(?:줘|놔|둬|주세요|줄래)?요?|하고|시켜\s*줘)?(?=\s)/g,
     /(?:넣고|잡고|넣어|잡아|맞춰|맞쳐|걸어|적어|만들어|울려|켜|깨워|알려|말해|보여|읽어|확인해|챙겨)\s*(?:놔\s*)?(?:줘|놔|둬|주세요|줄래|주라)?요?(?=\s)/g,
     /알람(?:도|이랑|을|으로|로|이|은|하고)?(?=\s)/g, /(?:일정|스케줄)(?:으로|로|을|를|도|이|에|은|이랑)?(?=\s)/g];
@@ -189,15 +189,17 @@ const Malil = (() => {
       const o = build(items, 'event', '', now), q = T.title.replace(/\s*(?:은|는|이|가)?\s*(?:언제|뭐|무슨|어떤|약속)\S*(?:\s*\S*)?$/, '').replace(/^(?:뭐|무슨|어떤|약속|좀).*$/, '').trim();
       return { type: 'query', q, ...when(o, now) };
     }
-    const wake = /깨워|기상/.test(plain), al = /알람/.test(plain), both = /(일정|캘린더|달력|스케줄|약속|미팅|회의).*알람|알람.*(일정|캘린더|달력|스케줄)|알람도/.test(plain);
+    // 어디에 넣을지: 알람이라고 하면 시계 앱, 아니면 캘린더. 둘 다 말했을 때만 양쪽에
+    const wake = /깨워|기상/.test(plain), noA = /알람\s*(?:은|는)?\s*(?:말고|빼고|없이)/.test(plain), noC = /(?:캘린더|달력)\s*(?:은|는|에)?\s*(?:말고|빼고)/.test(plain);
+    const al = wake || (/알람|시계\s*(?:앱|어플|에)/.test(plain) && !noA), cal = /캘린더|달력|일정|스케줄/.test(plain) && !noC, both = al && (cal || /알람도/.test(plain));
     const lead = items.find(i => i.k === 'lead');
-    const kind = wake || (al && !both && !lead) ? 'alarm' : 'event', o = build(items, kind, plain, now, base, prev);
+    const kind = al && !both ? 'alarm' : 'event', o = build(items, kind, plain, now, base, prev);
     if (!o.start) return { type: 'unknown', text: src, title: T.title };
     if (kind === 'alarm' && o.allDay) return { type: 'unknown', text: src, need: 'time', title: T.title };
     let title = T.title;
     if (!items.some(i => i.k === 'time')) title = title.replace(/^(?:새벽|아침|오전|오후|밤|저녁|점심)에\s*/, '').replace(/^(?:새벽|오전|오후)\s+/, '');
     title = title.replace(/^(?:새벽|아침|오전|오후|밤|저녁|점심)(?:에)?$/, kind === 'alarm' ? '' : '$&');
-    const c = { type: kind, title: title || (kind === 'alarm' ? (wake ? '기상' : '알람') : '일정'), loc: T.loc, memo: T.memo || '', start: o.start, end: o.end, allDay: !!o.allDay, rec: o.rec || null, guess: !!o.guess, lead: lead ? lead.v : null, alarm: both || !!lead ? true : null };
+    const c = { type: kind, title: title || (kind === 'alarm' ? (wake ? '기상' : '알람') : '일정'), loc: T.loc, memo: T.memo || '', start: o.start, end: o.end, allDay: !!o.allDay, rec: o.rec || null, guess: !!o.guess, lead: lead ? lead.v : null, alarm: both };
     return c;
   }
   // 조회·삭제·변경에서 찾을 범위
@@ -212,7 +214,7 @@ const Malil = (() => {
     const raw = text.trim().split(/(?<=[가-힣]\s?(?:이고|있고|하고|되고|돼고|가고|주고|놓고))\s+|\s*(?:그리고|그담에|그 다음에)\s*|[,.\n;]+\s*/).filter(Boolean), parts = [];
     for (const p of raw) { if (parts.length && !(has(p) && has(parts[parts.length - 1]))) parts[parts.length - 1] += ' ' + p; else parts.push(p); }
     let base = null, prev = null; const out = [];
-    for (const p of parts) { const c = one(p, now, base, prev); c.src = p; out.push(c); if (c.start) { base = day0(c.start); prev = c.allDay ? null : c.start; } }
+    for (const p of parts) { const c = one(p, now, base, prev); c.src = p; c.al = /알람|시계\s*(?:앱|어플)/.test(p); if (c.type === 'alarm' && c.lead) { c.start = new Date(+c.start - c.lead * MIN); c.lead = 0; } out.push(c); if (c.start) { base = day0(c.start); prev = c.allDay ? null : c.start; } }
     return out;
   }
   const flat = s => (s || '').replace(/\s+/g, '').toLowerCase();

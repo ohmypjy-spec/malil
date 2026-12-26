@@ -34,7 +34,7 @@ footer{position:relative;padding-block:6px calc(16px + env(safe-area-inset-botto
 </style></head><body>
 <header><div class="in"><div id="tabs" role="tablist"><button data-t="cal" role="tab">캘린더</button><button data-t="alarm" role="tab">알람</button></div><button id="pick">선택</button><button id="bs" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button><span id="sel" class="so" aria-live="polite"></span><button id="every" class="so">전체</button><button id="off" class="so">취소</button></div></header>
 <main><div class="in" id="ls"></div></main>
-<section id="set"><div class="in"><h1>설정</h1><label class="app">일정을 넣을 캘린더<select id="cal"></select></label><label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label><p id="note"></p><button id="ok">닫기</button><button class="app" id="pm">권한 확인</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
+<section id="set"><div class="in"><h1>설정</h1><label class="app">일정을 넣을 캘린더<select id="cal"></select></label><label class="app">앱을 열면 바로 듣기<input type="checkbox" id="auto"></label><p id="note"></p><button id="ok">닫기</button><button class="app" id="pm">권한 확인</button><button class="app" id="jp">시계 앱에서 알람 바로 찾기</button><button class="pub" id="apk">안드로이드 앱 받기</button><button class="pub" id="src">소스 코드</button></div></section>
 <footer><div class="in"><div id="sheet" hidden></div><div id="bar" role="status" hidden></div><p id="lt" aria-live="polite" style="margin:0"></p>
 <form id="f"><input id="say" autocomplete="off" enterkeyhint="done" aria-label="일정이나 알람 적기" placeholder="일정이나 알람 적기"><button aria-label="넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
 <div class="dk"><button id="kb" aria-label="글자로 적기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="2.500" y="6" width="19" height="12.500" rx="3"/><path d="M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01M8 14.500h8"/></svg></button><button id="mic" aria-label="말하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"><rect x="8.800" y="2.500" width="6.400" height="11.500" rx="3.200" fill="currentColor" stroke="none"/><path d="M5.500 11.200a6.500 6.500 0 0 0 13 0M12 17.700v3.300"/></svg><span id="wv"><i></i><i></i><i></i><i></i><i></i></span></button><span></span></div>
@@ -363,7 +363,7 @@ $('ls').querySelectorAll && document.querySelector('main').addEventListener('scr
 addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 $('ls').addEventListener('click', e => {
   const k = e.target.closest('.e')?.dataset.k; if (!k) return; if (held) { held = false; return; } if (picked) return flip(k);
-  const v = items.find(x => x.key === k); if (!v) return; if (tab === 'alarm') return v.clock ? PH.openClock() : bar('일주일이 넘게 남아 말만해가 직접 울려요'); PH ? PH.openEvent(String(v.id), v.start, v.end) : toCal(v);
+  const v = items.find(x => x.key === k); if (!v) return; if (tab === 'alarm') return v.clock ? see(v) : bar('일주일이 넘게 남아 말만해가 직접 울려요'); PH ? PH.openEvent(String(v.id), v.start, v.end) : toCal(v);
 });
 const unpick = window.unpick = () => { const was = !!picked; picked = null; draw(); return was; };
 $('pick').onclick = () => { picked = new Set(); bar(); sheet(); draw(); }; $('off').onclick = unpick; $('every').onclick = () => { picked = new Set(picked.size === items.length ? [] : items.map(x => x.key)); draw(); };
@@ -372,12 +372,21 @@ async function wipe(L) {
   try {
     if (tab === 'alarm') { const ids = new Set(L.map(x => x.id)); A.set(A.get().filter(a => !ids.has(a.id))); }
     else for (const e of L) { await P.del(e, true); delete S.mine[e.id]; } save(); await load();
-    if (tab === 'alarm' && L.some(x => x.clock)) { bar('시계 앱에서도 꾹 눌러 지워 주세요', '시계 앱 열기', () => PH.openClock(), 0); } else bar(L.length > 1 ? `${L.length}개를 지웠어요` : '지웠어요');
+    if (tab === 'alarm' && L.some(x => x.clock)) { const v = L.find(x => x.clock); bar('시계 앱에서도 꾹 눌러 지워 주세요', '시계 앱 열기', () => PH.openClock(v.title, v.at), 0); } else bar(L.length > 1 ? `${L.length}개를 지웠어요` : '지웠어요');
   } catch (x) { await load(); bar(why(x)); }
 }
 
 // 아래에 뜨는 한 줄 알림과 고르기 창
-let bt; function bar(t, act, f, ms = 7000) { clearTimeout(bt); $('bar').hidden = !t; if (!t) return; $('bar').innerHTML = `<span>${esc(t)}</span>${act ? `<button>${act}</button>` : ''}`; if (act) $('bar').lastChild.onclick = () => { bar(); f(); }; else $('bar').style.paddingBlock = ''; if (ms) bt = setTimeout(() => bar(), ms); }
+let bt; function bar(t, act, f, ms = 7000, act2, f2) {
+  clearTimeout(bt); $('bar').hidden = !t; if (!t) return; $('bar').innerHTML = `<span>${esc(t)}</span>`;
+  for (const [n, g] of [[act2, f2], [act, f]]) if (n) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { bar(); g(); }; $('bar').append(b); } if (ms) bt = setTimeout(() => bar(), ms);
+}
+// 시계 앱에서 그 알람을 바로 보기. 처음 한 번은 켜는 방법을 알려 준다
+function see(a) {
+  if (PH.canJump() || S.noJump) return PH.openClock(a.title, a.at);
+  sheet('방금 넣은 알람으로 바로 갈까요?', '<p>휴대폰의 접근성에서 말만해를 한 번 켜 두면, 시계 앱을 열 때 그 알람을 찾아 표시해 드려요. 시계 앱 화면만 봅니다.</p>', [['켜러 가기', () => PH.askJump()], ['그냥 시계 앱 열기', () => { S.noJump = true; save(); PH.openClock(a.title, a.at); }]]);
+}
+const seen = (x, al) => al ? (x.clock ? () => see(x) : null) : () => PH.openEvent(String(x.id), +x.start, +x.end);
 function sheet(t, body = '', opts = [], two) {
   const s = $('sheet'); s.hidden = !t; if (!t) return; s.innerHTML = `<b>${esc(t)}</b>${body}<div class="${two ? 'two' : ''}"></div><button class="x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>`;
   for (const [n, f] of opts) { const b = document.createElement('button'); b.className = 'o'; b.textContent = n; b.onclick = async () => { sheet(); try { await f(); } catch (x) { bar(why(x)); } }; s.querySelector('div').append(b); } s.querySelector('.x').onclick = () => sheet();
@@ -400,7 +409,7 @@ async function run(text) {
     if (c.type === 'event') { ev.push(await addEvent(c)); if (c.alarm && !c.allDay && PH) al.push(addAlarm(c, +c.start - (c.lead || 0) * MIN)); continue; }
     if (c.type === 'alarm') {
       if (PUB) { last = () => sheet('웹에서는 알람을 맞출 수 없어요', '<p>시계 앱 알람은 안드로이드 앱에서 돼요.</p>', droid ? [['안드로이드 앱 받기', () => { location.href = 'malil.apk'; }]] : []); continue; }
-      if (c.guess && !c.rec) { const o = +c.start + (new Date(c.start).getHours() < 12 ? 12 : -12) * 60 * MIN, two = [+c.start, o <= Date.now() ? o + DAY : o].sort((x, y) => x - y); last = () => sheet('오전인가요, 오후인가요?', `<p>${esc(c.title)}</p>`, two.map(t => [`${near(t).split(' ')[0]} ${hm(t)}`, async () => { const a = addAlarm(c, t); await go('alarm', [a.id]); bar('시계 앱에 알람을 맞췄어요', '삭제', () => wipe([a])); }]), true); continue; }
+      if (c.guess && !c.rec) { const o = +c.start + (new Date(c.start).getHours() < 12 ? 12 : -12) * 60 * MIN, two = [+c.start, o <= Date.now() ? o + DAY : o].sort((x, y) => x - y); last = () => sheet('오전인가요, 오후인가요?', `<p>${esc(c.title)}</p>`, two.map(t => [`${near(t).split(' ')[0]} ${hm(t)}`, async () => { const a = addAlarm(c, t); await go('alarm', [a.id]); bar(a.clock ? '시계 앱에 알람을 맞췄어요' : '알람을 맞췄어요', '삭제', () => wipe([a]), 9000, a.clock && '보기', () => see(a)); }]), true); continue; }
       al.push(addAlarm(c)); continue;
     }
     if (c.type === 'unknown') { last = c.need === 'time' ? () => bar('몇 시인지 넣어서 다시 말해 주세요') : () => sheet('언제인가요?', `<p>${esc(c.title || text)}</p>`, ['오늘', '내일', '모레'].map(d => [d, () => run(d + ' ' + text)]), true); continue; }
@@ -418,7 +427,7 @@ async function run(text) {
   } catch (x) { last = () => bar(x?.code === 'past' ? '이미 지난 시간이에요' : why(x)); }
   if (ev.length || al.length) {
     await go(ev.length ? 'cal' : 'alarm', (ev.length ? ev : al).map(x => x.id)); const n = (ev.length ? ev : al).length, both = ev.length && al.length;
-    if (!last) bar(both ? '캘린더와 시계 앱에 각각 넣었어요' : ev.length ? (n > 1 ? `캘린더에 ${n}개 넣었어요` : '캘린더에 넣었어요') : al.every(a => a.clock) ? '시계 앱에 알람을 맞췄어요' : '알람을 맞췄어요', ev.length && PUB ? '캘린더로 보내기' : '삭제', () => ev.length && PUB ? toCal(ev[0]) : wipe(ev.length ? ev : al));
+    if (!last) bar(both ? '캘린더와 시계 앱에 각각 넣었어요' : ev.length ? (n > 1 ? `캘린더에 ${n}개 넣었어요` : '캘린더에 넣었어요') : al.every(a => a.clock) ? '시계 앱에 알람을 맞췄어요' : '알람을 맞췄어요', ev.length && PUB ? '캘린더로 보내기' : '삭제', () => ev.length && PUB ? toCal(ev[0]) : wipe(ev.length ? ev : al), 9000, PH && (ev.length || al[0].clock) && '보기', () => seen(ev[0] || al[0], !ev.length)());
   }
   last?.();
 }
@@ -439,7 +448,7 @@ $('mic').onclick = () => { if (PH) { if (live) return PH.hush(); bar(); sheet();
 // 설정
 document.querySelectorAll('.app').forEach(e => e.hidden = !PH); document.querySelectorAll('.pub').forEach(e => e.hidden = !PUB); $('auto').checked = S.auto; $('auto').onchange = e => { S.auto = e.target.checked; save(); };
 $('bs').onclick = () => { document.body.classList.add('sets'); if (PH) $('cal').innerHTML = JSON.parse(PH.cals()).map(x => `<option value="${esc(x.id)}" ${x.on ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option>없음</option>'; };
-$('ok').onclick = () => document.body.classList.remove('sets'); $('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('pm').onclick = () => PH.ask(); $('apk').onclick = () => { location.href = 'malil.apk'; }; $('src').onclick = () => open('https://github.com/ohmypjy-spec/malil', '_blank', 'noopener');
+$('ok').onclick = () => document.body.classList.remove('sets'); $('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('pm').onclick = () => PH.ask(); $('jp').onclick = () => PH.askJump(); $('apk').onclick = () => { location.href = 'malil.apk'; }; $('src').onclick = () => open('https://github.com/ohmypjy-spec/malil', '_blank', 'noopener');
 $('note').textContent = PH ? '일정은 캘린더에만 들어가고 하루 전에 알림이 옵니다. "알람"이라고 말한 것만 시계 앱에 들어갑니다.' : '일정은 이 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저가 합니다.';
 if (PUB) navigator.serviceWorker?.register('sw.js').catch(() => { });
 window.onPerm = () => load(); window.onOpen = () => { load(); if (S.auto && !live && !picked && !document.body.classList.contains('sets')) $('mic').click(); };

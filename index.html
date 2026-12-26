@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<title>말일정</title>
+<title>말만해</title>
 <meta name="description" content="말로 하면 일정과 알람이 캘린더에 들어가는 휴대폰용 도구입니다. 한국어로 대충 말하거나 적으면 날짜와 시간을 알아듣고 등록하고, 옮기고, 지우고, 하루 일정을 보여줍니다. 음성 비서, 음성 캘린더, 일정 관리 앱과 비슷합니다.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#ffffff"><script>window.MALIL_PUBLIC=1</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -374,7 +374,7 @@ const EX = ['내일 두 시에 치과', '아침 일곱 시에 깨워줘', '매�
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M4 4L2 6M20 4l2 2"/></svg>';
 function list() {
   const L = on(sel);
-  $('ls').innerHTML = L.map(e => `<li class="e ${e.end < Date.now() ? 'past' : ''}"><button data-e="${esc(e.id)}|${e.start}"><span><time>${e.allDay ? '하루 종일' : hm(e.start)}</time>${e.allDay ? '' : `<small>${hm(e.end)}</small>`}</span><span><strong>${esc(e.title)}</strong>${[e.loc, memoOf(e.desc).slice(0, 80), e.rec && '반복'].filter(Boolean).length ? `<small>${[e.loc, memoOf(e.desc).slice(0, 80), e.rec && '반복'].filter(Boolean).map(esc).join(' · ')}</small><br>` : ''}${e.alarm != null && !e.allDay && !PUB ? `<span class="al">${BELL}${hm(e.start - e.alarm * MIN)}${inClock(e) ? '' : ' (말일정)'}</span>` : ''}</span></button>${openId === e.id + '|' + e.start ? `<div class="acts"><button data-a="txt">내용 고치기</button>${e.allDay ? '' : '<button data-a="hour">1시간 뒤로</button>'}<button data-a="day">하루 뒤로</button><button data-a="del">${e.rec ? '이번만 삭제' : '삭제'}</button>${e.rec ? '<button data-a="all">반복 전체 삭제</button>' : ''}${PUB ? '<button data-a="goo">구글 캘린더로</button><button data-a="ics">다른 캘린더로</button>' : ''}</div>` : ''}</li>`).join('');
+  $('ls').innerHTML = L.map(e => `<li class="e ${e.end < Date.now() ? 'past' : ''}"><button data-e="${esc(e.id)}|${e.start}"><span><time>${e.allDay ? '하루 종일' : hm(e.start)}</time>${e.allDay ? '' : `<small>${hm(e.end)}</small>`}</span><span><strong>${esc(e.title)}</strong>${[e.loc, memoOf(e.desc).slice(0, 80), e.rec && '반복'].filter(Boolean).length ? `<small>${[e.loc, memoOf(e.desc).slice(0, 80), e.rec && '반복'].filter(Boolean).map(esc).join(' · ')}</small><br>` : ''}${e.alarm != null && !e.allDay && !PUB ? `<span class="al">${BELL}${hm(e.start - e.alarm * MIN)}${inClock(e) ? '' : ' (말만해)'}</span>` : ''}</span></button>${openId === e.id + '|' + e.start ? `<div class="acts"><button data-a="txt">내용 고치기</button>${e.allDay ? '' : '<button data-a="hour">1시간 뒤로</button>'}<button data-a="day">하루 뒤로</button><button data-a="del">${e.rec ? '이번만 삭제' : '삭제'}</button>${e.rec ? '<button data-a="all">반복 전체 삭제</button>' : ''}${PUB ? '<button data-a="goo">구글 캘린더로</button><button data-a="ics">다른 캘린더로</button>' : ''}</div>` : ''}</li>`).join('');
   const er = $('no').dataset.err;
   $('no').innerHTML = er ? `<p>${esc(er)}</p><button id="re">다시 불러오기</button>` : L.length ? '' : `<p class="t">비어 있는 날이에요</p><p class="dim">마이크를 누르고 이렇게 말해 보세요</p><div class="ex">${EX.map(x => `<button data-x="${x}">${x}</button>`).join('')}</div>`;
   if (er) $('re').onclick = load;
@@ -461,7 +461,7 @@ async function addEv(c, text) {
     acts.push(['내용 고치기', k => { k.remove(); rename(e); }]);
     acts.splice(1, 0, ['캘린더에서 보기', () => PH.openEvent(String(e.id), e.start, e.end), 1]);
     acts.sort((x, y) => /보기$/.test(y[0]) - /보기$/.test(x[0]));
-    return card(form([['알림', remT(e) && `캘린더 ${remT(e)}`], ['알람', lead == null ? '' : `<span class="al">${clk ? '시계 앱' : '말일정 앱'} ${hm(at)}${lead ? ` (${leadT(lead)})` : ''}</span>`]]) + wk1, acts);
+    return card(form([['알림', remT(e) && `캘린더 ${remT(e)}`], ['알람', lead == null ? '' : `<span class="al">${clk ? '시계 앱' : '말만해 앱'} ${hm(at)}${lead ? ` (${leadT(lead)})` : ''}</span>`]]) + wk1, acts);
   }
   card(form([['알림', remT(e)]]) + (PUB && isA ? '<p class="al">웹에서는 알람을 울릴 수 없어요. 캘린더에 넣거나 앱을 쓰세요.</p>' : ''), acts);
 }
@@ -548,7 +548,7 @@ $('lead').onchange = e => { S.lead = +e.target.value; save(); }; $('auto').oncha
 $('bs').onclick = () => { document.body.classList.add('sets'); if (PH) { const c = JSON.parse(PH.cals()); $('cal').innerHTML = c.map(x => `<option value="${esc(x.id)}" ${x.on ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option>없음</option>'; } };
 $('ok').onclick = () => document.body.classList.remove('sets');
 $('cal').onchange = e => { PH.setCal(e.target.value); load(); }; $('clk').onclick = () => PH.openClock(); $('pm').onclick = () => PH.ask();
-$('note').textContent = PH ? '캘린더 알림은 하루 전에 옵니다. 삼성 시계 앱에 들어간 알람은 시계 앱이 울립니다. 일주일 안의 알람은 바로 들어가고, 그보다 먼 알람은 이 앱이 울립니다.' : PUB ? '일정은 이 휴대폰의 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저의 음성 인식이 합니다. 진짜 알람이 필요하면 안드로이드 앱을 받으세요.' : '구글 캘린더에 저장됩니다. 삼성 캘린더에 같은 구글 계정이 있으면 휴대폰에도 나타납니다. 휴대폰에 말일정 앱이 있으면 진짜 알람으로 울리고, 없으면 캘린더 알림이 옵니다.';
+$('note').textContent = PH ? '캘린더 알림은 하루 전에 옵니다. 삼성 시계 앱에 들어간 알람은 시계 앱이 울립니다. 일주일 안의 알람은 바로 들어가고, 그보다 먼 알람은 이 앱이 울립니다.' : PUB ? '일정은 이 휴대폰의 브라우저에만 저장되고 어디로도 보내지 않습니다. 말소리를 글자로 바꾸는 일은 브라우저의 음성 인식이 합니다. 진짜 알람이 필요하면 안드로이드 앱을 받으세요.' : '구글 캘린더에 저장됩니다. 삼성 캘린더에 같은 구글 계정이 있으면 휴대폰에도 나타납니다. 휴대폰에 말만해 앱이 있으면 진짜 알람으로 울리고, 없으면 캘린더 알림이 옵니다.';
 window.onPerm = () => load();
 window.onOpen = () => { load(); if (S.auto && !live && !document.body.classList.contains('sets')) $('mic').click(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !PH) load(); });

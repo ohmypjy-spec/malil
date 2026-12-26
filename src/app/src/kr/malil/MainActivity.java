@@ -32,10 +32,13 @@ public class MainActivity extends Activity {
     web.setHapticFeedbackEnabled(false); web.setOnLongClickListener(new View.OnLongClickListener() { @Override public boolean onLongClick(View v) { return web.getHitTestResult().getType() != WebView.HitTestResult.EDIT_TEXT_TYPE; } }); web.addJavascriptInterface(new Phone(), "Phone"); setContentView(web); web.loadUrl("file:///android_asset/index.html");
   }
   @Override protected void onStart() { super.onStart(); front = true; if (loaded && missing().length == 0 && System.currentTimeMillis() > quiet) js("onOpen()"); else if (loaded) js("onPerm()"); }
+  /** 아이콘이나 측면 버튼으로 다시 열면 언제나 바로 듣는다. */
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (Intent.ACTION_MAIN.equals(i.getAction()) && loaded && missing().length == 0) { quiet = 0; js("onOpen()"); } }
   @Override protected void onStop() { super.onStop(); front = false; hush(true); }
   @Override protected void onDestroy() { if (ear != null) ear.destroy(); web.destroy(); web = null; super.onDestroy(); }
   @Override public void onBackPressed() { web.evaluateJavascript("(()=>{const c=document.body.classList,s=c.contains('sets')||c.contains('type');c.remove('sets','type');return unpick()||s})()", new ValueCallback<String>() { @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); } }); }
   @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) {
+    if (c == 7) { js("onGot()"); return; }
     boolean cal = Cal.ok(this); js("onPerm()");
     if (cal) plan(); if (missing().length == 0) { full(); pin(); js("onOpen()"); }
   }
@@ -121,8 +124,45 @@ public class MainActivity extends Activity {
       quiet = System.currentTimeMillis() + 60000;
       try { startActivity(new Intent(i).setPackage("com.samsung.android.calendar")); } catch (Exception x) { try { startActivity(i); } catch (Exception y) { } }
     }
-    /** 시계 앱을 열고, 접근성을 켰으면 그 알람까지 찾아간다. */
+    /** 시계 앱을 열고, 찾을 알람의 시각과 이름을 잠깐 띄운다. */
     @JavascriptInterface public void openClock(String title, double at) { ui.removeCallbacks(fresh); clockNew = false; quiet = System.currentTimeMillis() + 60000; final String m = new java.text.SimpleDateFormat("a h:mm", Locale.KOREA).format(new Date((long) at)) + "  " + title; ui.post(new Runnable() { public void run() { Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show(); } }); try { startActivity(showAlarms()); } catch (Exception e) { } }
+    // 말로 시킨 일
+    boolean start(Intent i) { try { ui.removeCallbacks(fresh); quiet = System.currentTimeMillis() + 60000; startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception e) { android.util.Log.e("malil", "start", e); return false; } }
+    @JavascriptInterface public boolean can(String p) { return has(p); }
+    @JavascriptInterface public void need(final String list) { ui.post(new Runnable() { @Override public void run() { String[] a = list.split(","); for (int i = 0; i < a.length; i++) a[i] = "android.permission." + a[i]; requestPermissions(a, 7); } }); }
+    @JavascriptInterface public String apps() {
+      JSONArray a = new JSONArray(); android.content.pm.PackageManager pm = getPackageManager();
+      for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) try { a.put(new JSONObject().put("n", r.loadLabel(pm).toString()).put("p", r.activityInfo.packageName)); } catch (Exception e) { } return a.toString();
+    }
+    @JavascriptInterface public boolean open(String pkg) { Intent i = getPackageManager().getLaunchIntentForPackage(pkg); return i != null && start(i); }
+    @JavascriptInterface public boolean view(String uri, String pkg) { Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(uri)); if (pkg.length() > 0) i.setPackage(pkg); return start(i); }
+    @JavascriptInterface public boolean share(String text, String pkg) { Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text); return start(pkg.length() > 0 ? i.setPackage(pkg) : Intent.createChooser(i, null)); }
+    @JavascriptInterface public boolean search(String q, String pkg) { return start(new Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra(SearchManager.QUERY, q)); }
+    @JavascriptInterface public boolean playFrom(String q, String pkg) { return start(new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg).putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra(SearchManager.QUERY, q)); }
+    @JavascriptInterface public String people() {
+      JSONArray a = new JSONArray(); if (!has("READ_CONTACTS")) return "[]";
+      try { android.database.Cursor c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, new String[]{"display_name", "data1"}, null, null, null); while (c.moveToNext()) if (c.getString(0) != null && c.getString(1) != null) a.put(new JSONObject().put("n", c.getString(0)).put("t", c.getString(1).replaceAll("[^0-9+]", ""))); c.close(); } catch (Exception e) { android.util.Log.e("malil", "people", e); } return a.toString();
+    }
+    @JavascriptInterface public boolean call(String num, boolean speaker) { Uri u = Uri.fromParts("tel", num, null); return start(has("CALL_PHONE") ? new Intent(Intent.ACTION_CALL, u).putExtra("android.telecom.extra.START_CALL_WITH_SPEAKERPHONE", speaker) : new Intent(Intent.ACTION_DIAL, u)); }
+    @JavascriptInterface public boolean sms(String num, String body) { return start(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", num, null)).putExtra("sms_body", body)); }
+    @JavascriptInterface public void tip(final String t) { ui.post(new Runnable() { @Override public void run() { Toast.makeText(MainActivity.this, t, Toast.LENGTH_LONG).show(); } }); }
+    @JavascriptInterface public void find(final String q) { new Thread() { @Override public void run() { String r = "null"; try { List<android.location.Address> l = new android.location.Geocoder(MainActivity.this, Locale.KOREA).getFromLocationName(q, 1); if (l != null && !l.isEmpty()) r = new JSONObject().put("lat", l.get(0).getLatitude()).put("lng", l.get(0).getLongitude()).put("full", l.get(0).getAddressLine(0)).toString(); } catch (Exception e) { android.util.Log.e("malil", "find", e); } js("onFind(" + r + ")"); } }.start(); }
+    @JavascriptInterface public boolean timer(int sec) { return start(new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, sec).putExtra(AlarmClock.EXTRA_SKIP_UI, true)); }
+    @JavascriptInterface public void media(String k) { android.media.AudioManager m = (android.media.AudioManager) getSystemService(AUDIO_SERVICE); int c = k.equals("next") ? 87 : k.equals("prev") ? 88 : k.equals("play") ? 126 : 127; m.dispatchMediaKeyEvent(new android.view.KeyEvent(0, c)); m.dispatchMediaKeyEvent(new android.view.KeyEvent(1, c)); }
+    @JavascriptInterface public void vol(int n) { android.media.AudioManager m = (android.media.AudioManager) getSystemService(AUDIO_SERVICE); int max = m.getStreamMaxVolume(3), v = n >= 9 ? max : n <= -9 ? 0 : Math.max(0, Math.min(max, m.getStreamVolume(3) + n)); m.setStreamVolume(3, v, 1); }
+    /** 진동·소리는 바로 바뀐다. 무음은 방해 금지 접근을 한 번 허용해야 한다. */
+    @JavascriptInterface public boolean ring(String v) {
+      try { ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).setRingerMode(v.equals("vib") ? 1 : v.equals("off") ? 0 : 2); return true; }
+      catch (SecurityException e) { start(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); return false; }
+    }
+    @JavascriptInterface public boolean torch(boolean on) {
+      try { android.hardware.camera2.CameraManager m = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE); for (String id : m.getCameraIdList()) if (Boolean.TRUE.equals(m.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE))) { m.setTorchMode(id, on); return true; } } catch (Exception e) { android.util.Log.e("malil", "torch", e); } return false;
+    }
+    /** 와이파이·블루투스는 앱이 직접 켜고 끌 수 없어서 바로 누를 수 있는 화면을 연다. */
+    @JavascriptInterface public void set(String v) {
+      String a = v.equals("wifi") ? (Build.VERSION.SDK_INT >= 29 ? "android.settings.panel.action.WIFI" : Settings.ACTION_WIFI_SETTINGS) : v.equals("bt") ? Settings.ACTION_BLUETOOTH_SETTINGS : v.equals("hot") ? "android.settings.TETHER_SETTINGS" : v.equals("air") ? Settings.ACTION_AIRPLANE_MODE_SETTINGS : v.equals("data") ? "android.settings.DATA_USAGE_SETTINGS" : v.equals("disp") ? Settings.ACTION_DISPLAY_SETTINGS : v.equals("bat") ? Intent.ACTION_POWER_USAGE_SUMMARY : Settings.ACTION_LOCATION_SOURCE_SETTINGS;
+      if (!start(new Intent(a))) start(new Intent(Settings.ACTION_SETTINGS));
+    }
     @JavascriptInterface public void ask() { ui.post(new Runnable() { @Override public void run() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } }); }
   }
 }

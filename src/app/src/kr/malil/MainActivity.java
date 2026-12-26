@@ -44,14 +44,16 @@ public class MainActivity extends Activity {
   }
   /** 처음 한 번, 홈 화면에 아이콘을 놓을지 묻는 창을 띄운다. */
   void pin() {
-    if (Cal.pref(this).getBoolean("pinned", false)) return;
-    Cal.pref(this).edit().putBoolean("pinned", true).apply();
+    boolean had = Cal.pref(this).getBoolean("pinned", false); if (had && Cal.pref(this).getBoolean("renamed", false)) return;
+    Cal.pref(this).edit().putBoolean("pinned", true).putBoolean("renamed", true).apply();
     try {
       Class<?> m = Class.forName("android.content.pm.ShortcutManager"), i = Class.forName("android.content.pm.ShortcutInfo"), b = Class.forName("android.content.pm.ShortcutInfo$Builder");
       Object x = b.getConstructor(Context.class, String.class).newInstance(this, "mic");
-      b.getMethod("setShortLabel", CharSequence.class).invoke(x, "말일정");
+      b.getMethod("setShortLabel", CharSequence.class).invoke(x, "말만해");
       b.getMethod("setIcon", android.graphics.drawable.Icon.class).invoke(x, android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic));
       b.getMethod("setIntent", Intent.class).invoke(x, new Intent(Intent.ACTION_MAIN).setClass(this, MainActivity.class));
+      // 이미 홈 화면에 있는 아이콘은 이름만 새로 바꾼다
+      if (had) { m.getMethod("updateShortcuts", List.class).invoke(getSystemService("shortcut"), Collections.singletonList(b.getMethod("build").invoke(x))); return; }
       quiet = System.currentTimeMillis() + 15000;
       m.getMethod("requestPinShortcut", i, IntentSender.class).invoke(getSystemService("shortcut"), b.getMethod("build").invoke(x), null);
     } catch (Exception e) { android.util.Log.e("malil", "pin", e); }
